@@ -12,7 +12,7 @@
         ::-webkit-scrollbar-track { background: #0f172a; }
         ::-webkit-scrollbar-thumb { background: #3b82f6; border-radius: 4px; }
         .grid-timeline { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 1rem; }
-        .day-col { min-width: 5rem; background: #1e293b; border-radius: 0.5rem; border: 1px solid #334155; overflow: hidden; shrink-0; }
+        .day-col { min-width: 5rem; background: #1e293b; border-radius: 0.5rem; border: 1px solid #334155; overflow: hidden; flex-shrink: 0; }
         .day-header { background: #334155; padding: 0.25rem; text-align: center; font-size: 0.7rem; font-weight: bold; color: #94a3b8; }
         .draw-slot { padding: 0.5rem; text-align: center; border-bottom: 1px solid #334155; min-height: 4rem; display: flex; flex-direction: column; justify-content: center; }
         .draw-slot:last-child { border-bottom: none; }
@@ -28,6 +28,14 @@
 
     <header class="bg-slate-900 p-4 shadow-xl flex flex-wrap justify-between items-center border-b border-slate-700 z-10 sticky top-0 gap-3">
         <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-500">🌌 LotoStats V7.1</h1>
+        <div class="flex items-center gap-2 bg-slate-800/80 p-1 rounded-lg border border-slate-700 text-xs">
+            <span class="text-slate-400 font-bold ml-1">Base de Datos:</span>
+            <select id="datasetSelector" onchange="switchDataset(this.value)" class="bg-slate-900 border border-slate-600 rounded p-1 text-white outline-none focus:border-blue-500 font-bold">
+                <option value="csv1">Archivo 1: Reciente</option>
+                <option value="csv2">Archivo 2: Completo</option>
+                <option value="both">Ambos (Por Separado)</option>
+            </select>
+        </div>
         <div class="flex gap-2 flex-wrap items-center">
             <input type="file" id="csvFileInput" accept=".csv" class="hidden"><input type="file" id="jsonFileInput" accept=".json" class="hidden">
             <button onclick="document.getElementById('csvFileInput').click()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-xs font-bold transition">CSV</button>
@@ -72,7 +80,11 @@
             <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><canvas id="mainChart" height="80"></canvas></div>
         </div>
 
-        <div id="view-historial" class="hidden">
+        <div id="view-historial" class="hidden space-y-4">
+            <div id="tableTabsContainer" class="flex gap-2 bg-slate-800/50 p-1 rounded-xl border border-slate-700 hidden">
+                <button onclick="switchTableTab('csv1')" id="tabBtn-csv1" class="flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white">Archivo 1 (Reciente)</button>
+                <button onclick="switchTableTab('csv2')" id="tabBtn-csv2" class="flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200">Archivo 2 (Completo)</button>
+            </div>
             <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
                 <table class="w-full text-left text-sm"><thead class="bg-slate-700 text-slate-300"><tr><th class="p-4">Fecha</th><th class="p-4">Sorteo</th><th class="p-4">Número</th><th class="p-4">Acción</th></tr></thead><tbody id="tableBody" class="divide-y divide-slate-700/50"></tbody></table>
             </div>
@@ -83,6 +95,11 @@
             <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-800/50 p-2 rounded-xl border border-slate-700">
                 <button onclick="showView('historial')" class="text-blue-400 hover:text-blue-300 font-bold flex items-center gap-2 w-full md:w-auto justify-center">← Volver al Historial</button>
                 <span class="text-xs text-yellow-400 font-bold animate-pulse">✨ Toca cualquier número para usar el Laser Focus</span>
+            </div>
+
+            <div id="analysisTabsContainer" class="flex gap-2 bg-slate-800/50 p-1 rounded-xl border border-slate-700 hidden">
+                <button onclick="switchAnalysisTab('csv1')" id="analysisTabBtn-csv1" class="flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white">Análisis Archivo 1 (Reciente)</button>
+                <button onclick="switchAnalysisTab('csv2')" id="analysisTabBtn-csv2" class="flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200">Análisis Archivo 2 (Completo)</button>
             </div>
             
             <div class="flex flex-col md:flex-row items-center gap-6 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl relative overflow-hidden">
@@ -254,6 +271,25 @@
                         <p class="text-xs text-slate-400 mb-2">SIN REPETIR (Freq = 1):</p>
                         <div id="norepetidos-100-days" class="flex flex-wrap gap-2 font-mono text-sm"></div>
                     </div>
+                </div>
+            </div>
+
+            <!-- PANEL DE COMPARACION DE EMBUDOS -->
+            <div id="comparison-embudo-panel" class="bg-slate-800 p-6 rounded-2xl border border-indigo-500/30 hidden space-y-4">
+                <h3 class="text-lg font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-400 flex items-center gap-2">🔮 Comparación Cruzada de Embudos (Sorteo Actual)</h3>
+                <p class="text-xs text-slate-400">Permite ver las sugerencias de ambos archivos para este sorteo específico. Los números coincidentes se resaltarán en verde.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <h4 class="text-xs font-bold text-blue-400 mb-2 uppercase">Archivo 1: Reciente</h4>
+                        <div id="comp-embudo-csv1" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+                    <div class="bg-slate-900/50 p-4 rounded-xl border border-slate-700">
+                        <h4 class="text-xs font-bold text-purple-400 mb-2 uppercase">Archivo 2: Completo</h4>
+                        <div id="comp-embudo-csv2" class="grid grid-cols-3 gap-2"></div>
+                    </div>
+                </div>
+                <div class="bg-slate-950 p-3 rounded-lg border border-slate-800 text-center text-xs">
+                    💡 Números coincidentes en ambos archivos: <span id="comp-matches" class="font-black text-green-400 text-sm">Ninguno</span>
                 </div>
             </div>
 

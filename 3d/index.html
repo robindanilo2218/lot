@@ -1,0 +1,891 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LotoStats V13 - Centro de Comando Maestro</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #0f172a;
+            color: #f8fafc;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: #1e293b;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+        }
+
+        h2 {
+            color: #38bdf8;
+            text-align: center;
+            font-size: 24px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .control-group {
+            margin-bottom: 15px;
+            background: #334155;
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid #38bdf8;
+        }
+
+        input,
+        select,
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 8px;
+            border-radius: 6px;
+            border: none;
+            box-sizing: border-box;
+            font-size: 15px;
+        }
+
+        button {
+            background-color: #38bdf8;
+            color: #0f172a;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        button:hover {
+            background-color: #0284c7;
+            color: white;
+        }
+
+        .btn-accion {
+            background-color: #a855f7;
+            color: white;
+        }
+
+        .btn-accion:hover {
+            background-color: #9333ea;
+        }
+
+        /* Auto-ADN Cards */
+        .panel-adn-auto {
+            display: flex;
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .adn-card {
+            flex: 1;
+            background: #111827;
+            border-radius: 8px;
+            padding: 15px;
+            border: 1px solid #334155;
+        }
+
+        .adn-card.seed {
+            border-top: 4px solid #3b82f6;
+        }
+
+        .adn-card.target {
+            border-top: 4px solid #10b981;
+        }
+
+        .adn-header {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .grid-adn-stats {
+            display: flex;
+            gap: 5px;
+            margin-top: 10px;
+        }
+
+        .caja-quintil {
+            flex: 1;
+            text-align: center;
+            padding: 5px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 11px;
+        }
+
+        .q1-bg {
+            background-color: #14532d;
+            color: #4ade80;
+            border: 1px solid #22c55e;
+        }
+
+        .q2-bg {
+            background-color: #0c4a6e;
+            color: #38bdf8;
+            border: 1px solid #0ea5e9;
+        }
+
+        .q3-bg {
+            background-color: #334155;
+            color: #cbd5e1;
+            border: 1px solid #94a3b8;
+        }
+
+        .q4-bg {
+            background-color: #78350f;
+            color: #fbbf24;
+            border: 1px solid #f59e0b;
+        }
+
+        .q5-bg {
+            background-color: #7f1d1d;
+            color: #f87171;
+            border: 1px solid #ef4444;
+        }
+
+        .historial-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 4px;
+            margin-top: 5px;
+            align-items: center;
+        }
+
+        .tag-rank {
+            padding: 3px 6px;
+            border-radius: 4px;
+            font-size: 10px;
+            font-weight: bold;
+            background: #1e293b;
+            border: 1px solid #475569;
+        }
+
+        .tag-gap {
+            border-color: #d946ef;
+            color: #f0abfc;
+            background: #4a044e;
+        }
+
+        .grid-resultados {
+            display: grid;
+            grid-template-columns: repeat(10, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+            padding-bottom: 20px;
+            border-bottom: 1px solid #334155;
+        }
+
+        .num-card {
+            background: #0f172a;
+            border: 1px solid #475569;
+            padding: 8px;
+            text-align: center;
+            border-radius: 8px;
+            position: relative;
+        }
+
+        .num-bola {
+            font-size: 20px;
+            font-weight: bold;
+            color: #f8fafc;
+        }
+
+        .num-rank {
+            font-size: 10px;
+            font-weight: bold;
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            color: #94a3b8;
+        }
+
+        .es-ganador {
+            transform: scale(1.1);
+            box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
+            z-index: 10;
+            border-width: 3px;
+            border-color: white;
+        }
+
+        .seccion-titulo {
+            margin-top: 25px;
+            margin-bottom: 5px;
+            font-size: 16px;
+            font-weight: bold;
+            padding-bottom: 5px;
+            border-bottom: 1px solid #334155;
+        }
+
+        /* Estilos Motores Predictivos */
+        .res-card-3d {
+            background: #2e1065;
+            border: 1px solid #c084fc;
+        }
+
+        /* Morado */
+        .res-card-zonal {
+            background: #064e3b;
+            border: 1px solid #34d399;
+        }
+
+        /* Verde */
+        .res-card-exacta {
+            background: #1e3a8a;
+            border: 1px solid #60a5fa;
+        }
+
+        /* Azul */
+
+        .res-porcentaje {
+            font-size: 10px;
+            margin-top: 3px;
+            font-weight: bold;
+        }
+
+        .txt-3d {
+            color: #d8b4fe;
+        }
+
+        .txt-zonal {
+            color: #6ee7b7;
+        }
+
+        .txt-exacto {
+            color: #93c5fd;
+        }
+
+        .micro-tag {
+            font-size: 8px;
+            background: #000;
+            padding: 2px 4px;
+            border-radius: 3px;
+            margin-top: 2px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>🚀 LotoStats V13 - Máquina Maestra Unificada</h2>
+
+        <div class="control-group">
+            <label>1. Selecciona o Sube tu Historial (Entrenamiento 3D):</label>
+            <select id="datasetSelector" onchange="switchDataset(this.value)" style="width: 100%; padding: 12px; margin-top: 8px; border-radius: 6px; border: 1px solid #38bdf8; background-color: #1e293b; color: #38bdf8; font-weight: bold; font-size: 15px; box-sizing: border-box; outline: none; cursor: pointer;">
+                <option value="csv1">Archivo 1: Reciente</option>
+                <option value="csv2">Archivo 2: Completo</option>
+                <option value="both">Ambos (Por Separado)</option>
+            </select>
+            <div style="margin-top: 15px;">
+                <label style="font-size: 13px; color: #94a3b8; display: block; margin-bottom: 5px;">O sube uno nuevo manualmente:</label>
+                <input type="file" id="csvFile" accept=".csv" style="padding: 8px; margin-top: 0;">
+            </div>
+            <div id="loaderEntrenamiento"
+                style="color: #38bdf8; margin-top: 10px; font-size: 14px; font-weight: bold; display: none;">⏳
+                Procesando ADN Tridimensional y Genética...</div>
+        </div>
+
+        <div class="control-group" id="panelAgregar"
+            style="display: none; background: #422006; border-left: 4px solid #f59e0b;">
+            <label style="color: #fcd34d;">➕ Falta un sorteo? Agrégalo manualmente (Sistema Vivo):</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="date" id="fechaManual">
+                <select id="horaManual">
+                    <option value="11:00 AM">11:00 AM</option>
+                    <option value="3:00 PM">3:00 PM</option>
+                    <option value="9:00 PM">9:00 PM</option>
+                </select>
+                <input type="number" id="numManual" placeholder="Ganador (Ej. 98)" min="0" max="99">
+            </div>
+            <button onclick="agregarSorteoManual()" style="background-color: #d97706; color:white;">Guardar y Recalcular
+                todo el ADN</button>
+        </div>
+
+        <div class="control-group" id="panelViaje" style="display: none; border-left: 4px solid #a855f7;">
+            <label>2. Ejecutar Motores Predictivos (Viaje en el tiempo):</label>
+            <div style="display: flex; gap: 10px;">
+                <input type="date" id="fechaEvaluar" required>
+                <select id="horaEvaluar">
+                    <option value="11:00 AM">11:00 AM</option>
+                    <option value="3:00 PM">3:00 PM</option>
+                    <option value="9:00 PM">9:00 PM</option>
+                </select>
+            </div>
+            <button class="btn-accion" onclick="ejecutarAuditoria()">Analizar Semilla y Disparar Radares</button>
+        </div>
+
+        <div id="resultadoContainer" style="display: none;">
+
+            <!-- SELECTOR LOCAL CUANDO SE SELECCIONA AMBOS -->
+            <div id="panelTabs3D" style="display: none; background: #334155; padding: 15px; border-radius: 8px; margin-bottom: 20px; border-left: 4px solid #a855f7; text-align: center; box-sizing: border-box;">
+                <span style="color: #cbd5e1; font-weight: bold; margin-right: 15px; font-size: 14px;">Ver Análisis de:</span>
+                <button onclick="switchActiveTab3D('csv1')" id="btnTab3D-csv1" style="display: inline-block; width: auto; padding: 10px 20px; margin-right: 10px; background-color: #a855f7; color: white; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; font-size: 14px; transition: 0.3s;">Archivo 1 (Reciente)</button>
+                <button onclick="switchActiveTab3D('csv2')" id="btnTab3D-csv2" style="display: inline-block; width: auto; padding: 10px 20px; background-color: #1e293b; color: #94a3b8; border-radius: 6px; font-weight: bold; cursor: pointer; border: none; font-size: 14px; transition: 0.3s;">Archivo 2 (Completo)</button>
+            </div>
+
+            <h3 style="text-align: center; color: #94a3b8; border-bottom: 1px solid #334155; padding-bottom: 10px;">🔎
+                Análisis de ADN Automático</h3>
+            <div class="panel-adn-auto">
+                <div class="adn-card seed" id="adnSemilla"></div>
+                <div class="adn-card target" id="adnGanador"></div>
+            </div>
+
+            <div class="seccion-titulo" style="color:#c084fc; text-align: center; margin-top: 40px; font-size: 20px;">
+                🎯 MOTOR 1: FRANCOTIRADOR 3D (Rank + Hora + Letargo)
+            </div>
+            <p style="text-align: center; font-size: 12px; color: #94a3b8;">
+                El cálculo perfecto. Combina la coincidencia de Silla Exacta, la Hora Favorita y el Ciclo de Ausencia
+                Histórico.
+            </p>
+            <div class="grid-resultados" id="gridRes3D"></div>
+
+            <div class="seccion-titulo" style="color:#34d399; text-align: center; margin-top: 20px; font-size: 20px;">
+                🛡️ MOTOR 2: ADN ZONAL GENÉRICO (Área Segura)
+            </div>
+            <p style="text-align: center; font-size: 12px; color: #94a3b8;">
+                El número está hoy en un Quintil (Ej. Q2) y tiene un historial masivo de victorias estando en esa misma
+                área.
+            </p>
+            <div class="grid-resultados" id="gridGenZonal"></div>
+
+            <div class="seccion-titulo" style="color:#60a5fa; text-align: center; margin-top: 20px; font-size: 20px;">
+                📍 MOTOR 3: GENÉTICA EXACTA (Silla Histórica)
+            </div>
+            <p style="text-align: center; font-size: 12px; color: #94a3b8;">
+                Números que coinciden milimétricamente con el Ranking Exacto (Silla) que ocupaban al ganar antes.
+            </p>
+            <div class="grid-resultados" id="gridResExacta"></div>
+
+            <h3
+                style="text-align: center; color: #94a3b8; border-bottom: 1px solid #334155; padding-bottom: 10px; margin-top: 40px;">
+                📊 Distribución General del Tablero (Quintiles de Hoy)</h3>
+            <div class="seccion-titulo" style="color:#22c55e;">Q1 - Altos (Rank 1 al 20)</div>
+            <div class="grid-resultados" id="gridQ1"></div>
+            <div class="seccion-titulo" style="color:#0ea5e9;">Q2 - Intermedios Superiores (Rank 21 al 40)</div>
+            <div class="grid-resultados" id="gridQ2"></div>
+            <div class="seccion-titulo" style="color:#94a3b8;">Q3 - Medios (Rank 41 al 60)</div>
+            <div class="grid-resultados" id="gridQ3"></div>
+            <div class="seccion-titulo" style="color:#f59e0b;">Q4 - Intermedios Inferiores (Rank 61 al 80)</div>
+            <div class="grid-resultados" id="gridQ4"></div>
+            <div class="seccion-titulo" style="color:#ef4444;">Q5 - Bajos / Evasión (Rank 81 al 100)</div>
+            <div class="grid-resultados" id="gridQ5"></div>
+        </div>
+    </div>
+
+    <script>
+        let datosCompletos = [];
+        let cacheCSV1 = [];
+        let cacheCSV2 = [];
+        let adnNumeros_csv1 = null;
+        let adnNumeros_csv2 = null;
+
+        let activeDataset = 'csv1'; // 'csv1', 'csv2', 'both'
+        let activeTab3D = 'csv1'; // 'csv1', 'csv2'
+
+        // Base de Memoria Ultra-Profunda (Contiene TODAS las dimensiones descubiertas)
+        let adnNumeros = crearEstructuraAdn();
+
+        function crearEstructuraAdn() {
+            return Array.from({ length: 100 }, () => ({
+                vecesQueSalio: 0,
+                historialRankings: [],
+                historialGaps: [],
+                afinidadesHorarias: { "11:00 AM": 0, "3:00 PM": 0, "9:00 PM": 0 },
+                q1: 0, q2: 0, q3: 0, q4: 0, q5: 0
+            }));
+        }
+
+        function getEstructura(num) {
+            let d = Math.floor(num / 10);
+            let u = num % 10;
+            return { esPar: num % 2 === 0, decenaMayor5: d >= 5, unidadMayor5: u >= 5 };
+        }
+
+        function normalizarSorteo(horaStr) {
+            let normalized = horaStr.toLowerCase().replace(/[^a-z0-9:]/g, ''); // "10:00am", "2:00pm", "9:00pm"
+            if (normalized.includes('10') || normalized.includes('11')) {
+                return "11:00 AM";
+            } else if (normalized.includes('2') || normalized.includes('3') || normalized.includes('14') || normalized.includes('15')) {
+                return "3:00 PM";
+            } else if (normalized.includes('9') || normalized.includes('21')) {
+                return "9:00 PM";
+            }
+            return "9:00 PM"; // fallback
+        }
+
+        function parse3DCSV(csvText) {
+            const lineas = csvText.trim().split('\n');
+            let data = [];
+            if (lineas.length === 0) return [];
+            
+            const header = lineas[0].toLowerCase();
+            let isHistorialCompleto = header.includes('numero sorteado') || header.includes('multiplicador');
+            
+            for (let i = 1; i < lineas.length; i++) {
+                let line = lineas[i].trim();
+                if (!line) continue;
+                
+                let cols = line.split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
+                
+                if (isHistorialCompleto) {
+                    if (cols.length >= 3) {
+                        let fecha = cols[0].replace(/"/g, '').trim();
+                        let horaRaw = cols[1].replace(/"/g, '').trim();
+                        let num = parseInt(cols[2].replace(/"/g, '').trim(), 10);
+                        if (!isNaN(num)) {
+                            data.push({ fecha, hora: normalizarSorteo(horaRaw), num });
+                        }
+                    }
+                } else {
+                    if (cols.length >= 5) {
+                        let fecha = cols[1].replace(/"/g, '').trim();
+                        let horaRaw = cols[3].replace(/"/g, '').trim();
+                        let num = parseInt(cols[4].replace(/"/g, '').trim(), 10);
+                        if (!isNaN(num)) {
+                            data.push({ fecha, hora: normalizarSorteo(horaRaw), num });
+                        }
+                    }
+                }
+            }
+            
+            data.sort((a, b) => {
+                let dA = new Date(a.fecha); let dB = new Date(b.fecha);
+                if (dA < dB) return -1; if (dA > dB) return 1;
+                const ordenHora = { "11:00 AM": 1, "3:00 PM": 2, "9:00 PM": 3 };
+                return ordenHora[a.hora] - ordenHora[b.hora];
+            });
+            
+            return data;
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            document.getElementById('loaderEntrenamiento').style.display = 'block';
+            
+            try {
+                let res = await fetch('../loteria_archivo_diaria_honduras_2026-06-02.csv');
+                if (res.ok) {
+                    let text = await res.text();
+                    cacheCSV1 = parse3DCSV(text);
+                    adnNumeros_csv1 = crearEstructuraAdn();
+                    extraerADNMaeastro(cacheCSV1, adnNumeros_csv1);
+                }
+            } catch(e) { console.error("Error auto-loading CSV1:", e); }
+            
+            try {
+                let res = await fetch('../historial_completo_diaria.csv');
+                if (res.ok) {
+                    let text = await res.text();
+                    cacheCSV2 = parse3DCSV(text);
+                    adnNumeros_csv2 = crearEstructuraAdn();
+                    extraerADNMaeastro(cacheCSV2, adnNumeros_csv2);
+                }
+            } catch(e) { console.error("Error auto-loading CSV2:", e); }
+            
+            document.getElementById('loaderEntrenamiento').style.display = 'none';
+            aplicarDataset3D();
+        });
+
+        function aplicarDataset3D() {
+            let selectVal = activeDataset;
+            
+            if (selectVal === 'csv1') {
+                datosCompletos = cacheCSV1;
+                adnNumeros = adnNumeros_csv1 || crearEstructuraAdn();
+                document.getElementById('panelTabs3D').style.display = 'none';
+            } else if (selectVal === 'csv2') {
+                datosCompletos = cacheCSV2;
+                adnNumeros = adnNumeros_csv2 || crearEstructuraAdn();
+                document.getElementById('panelTabs3D').style.display = 'none';
+            } else {
+                document.getElementById('panelTabs3D').style.display = 'block';
+                if (activeTab3D === 'csv1') {
+                    datosCompletos = cacheCSV1;
+                    adnNumeros = adnNumeros_csv1 || crearEstructuraAdn();
+                } else {
+                    datosCompletos = cacheCSV2;
+                    adnNumeros = adnNumeros_csv2 || crearEstructuraAdn();
+                }
+            }
+            
+            if (datosCompletos.length > 0) {
+                document.getElementById('panelViaje').style.display = 'block';
+                document.getElementById('panelAgregar').style.display = 'block';
+                
+                let fechaTarget = document.getElementById('fechaEvaluar').value;
+                if (fechaTarget) {
+                    ejecutarAuditoria();
+                }
+            } else {
+                document.getElementById('panelViaje').style.display = 'none';
+                document.getElementById('panelAgregar').style.display = 'none';
+            }
+        }
+
+        function switchDataset(value) {
+            activeDataset = value;
+            aplicarDataset3D();
+        }
+
+        function switchActiveTab3D(source) {
+            activeTab3D = source;
+            let btn1 = document.getElementById('btnTab3D-csv1');
+            let btn2 = document.getElementById('btnTab3D-csv2');
+            if (btn1 && btn2) {
+                if (source === 'csv1') {
+                    btn1.style.backgroundColor = '#a855f7';
+                    btn1.style.color = 'white';
+                    btn2.style.backgroundColor = '#334155';
+                    btn2.style.color = '#94a3b8';
+                } else {
+                    btn2.style.backgroundColor = '#a855f7';
+                    btn2.style.color = 'white';
+                    btn1.style.backgroundColor = '#334155';
+                    btn1.style.color = '#94a3b8';
+                }
+            }
+            aplicarDataset3D();
+        }
+
+        document.getElementById('csvFile').addEventListener('change', function (e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            document.getElementById('loaderEntrenamiento').style.display = 'block';
+
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                let parsed = parse3DCSV(e.target.result);
+                if (activeDataset === 'csv2') {
+                    cacheCSV2 = parsed;
+                    adnNumeros_csv2 = crearEstructuraAdn();
+                    extraerADNMaeastro(cacheCSV2, adnNumeros_csv2);
+                } else {
+                    cacheCSV1 = parsed;
+                    adnNumeros_csv1 = crearEstructuraAdn();
+                    extraerADNMaeastro(cacheCSV1, adnNumeros_csv1);
+                }
+                
+                aplicarDataset3D();
+                document.getElementById('loaderEntrenamiento').style.display = 'none';
+                alert("✅ Base de Datos Integrada. ADN Unificado Calculado.");
+            };
+            reader.readAsText(file);
+        });
+
+        function ordenarDatos() {
+            datosCompletos.sort((a, b) => {
+                let dA = new Date(a.fecha); let dB = new Date(b.fecha);
+                if (dA < dB) return -1; if (dA > dB) return 1;
+                const ordenHora = { "11:00 AM": 1, "3:00 PM": 2, "9:00 PM": 3 };
+                return ordenHora[a.hora] - ordenHora[b.hora];
+            });
+        }
+
+        function agregarSorteoManual() {
+            if (datosCompletos.length === 0) { alert("Primero sube el CSV base."); return; }
+
+            let f = document.getElementById('fechaManual').value;
+            let h = document.getElementById('horaManual').value;
+            let n = parseInt(document.getElementById('numManual').value);
+
+            if (!f || isNaN(n) || n < 0 || n > 99) { alert("Completa la fecha y el número ganador correctamente."); return; }
+            if (datosCompletos.find(d => d.fecha === f && d.hora === h)) { alert("⚠️ Sorteo ya existe en la base."); return; }
+
+            datosCompletos.push({ fecha: f, hora: h, num: n });
+            ordenarDatos();
+            
+            if (activeDataset === 'csv2' || (activeDataset === 'both' && activeTab3D === 'csv2')) {
+                extraerADNMaeastro(cacheCSV2, adnNumeros_csv2);
+            } else {
+                extraerADNMaeastro(cacheCSV1, adnNumeros_csv1);
+            }
+            
+            aplicarDataset3D();
+            alert("✅ Sorteo agregado manual con éxito. Todos los radares recalculados.");
+        }
+
+        function extraerADNMaeastro(datos, targetAdn) {
+            let statsDistancia = new Array(100).fill(0);
+            let statsParidad = { par_par: 0, par_imp: 0, imp_par: 0, imp_imp: 0 };
+            let totalTransiciones = 0;
+            let ultimaVezVisto = new Array(100).fill(-1);
+
+            for (let i = 0; i < 100; i++) {
+                let adn = targetAdn[i];
+                adn.vecesQueSalio = 0; adn.historialRankings = []; adn.historialGaps = [];
+                adn.afinidadesHorarias = { "11:00 AM": 0, "3:00 PM": 0, "9:00 PM": 0 };
+                adn.q1 = 0; adn.q2 = 0; adn.q3 = 0; adn.q4 = 0; adn.q5 = 0;
+            }
+
+            for (let i = 0; i < datos.length - 1; i++) {
+                let actual = datos[i].num;
+                let sig = datos[i + 1].num;
+                let horaSig = datos[i + 1].hora;
+
+                ultimaVezVisto[actual] = i;
+
+                if (i > 50) {
+                    let estBase = getEstructura(actual);
+                    let scores = [];
+
+                    for (let candidato = 0; candidato < 100; candidato++) {
+                        let estCand = getEstructura(candidato);
+                        let dist = (candidato - actual + 100) % 100;
+                        let pDist = (statsDistancia[dist] / totalTransiciones) * 1000;
+                        let pPar = 0;
+                        if (estBase.esPar && estCand.esPar) pPar = statsParidad.par_par;
+                        if (estBase.esPar && !estCand.esPar) pPar = statsParidad.par_imp;
+                        if (!estBase.esPar && estCand.esPar) pPar = statsParidad.imp_par;
+                        if (!estBase.esPar && !estCand.esPar) pPar = statsParidad.imp_imp;
+                        scores.push({ num: candidato, score: pDist + ((pPar / totalTransiciones) * 500) });
+                    }
+
+                    scores.sort((a, b) => b.score - a.score);
+                    let rankingDelGanador = scores.findIndex(s => s.num === sig) + 1;
+
+                    let gapActual = -1;
+                    if (ultimaVezVisto[sig] !== -1) { gapActual = (i + 1) - ultimaVezVisto[sig]; }
+
+                    let adn = targetAdn[sig];
+                    adn.vecesQueSalio++;
+                    adn.historialRankings.push(rankingDelGanador);
+                    adn.afinidadesHorarias[horaSig]++;
+                    if (gapActual !== -1) adn.historialGaps.push(gapActual);
+
+                    if (rankingDelGanador <= 20) adn.q1++;
+                    else if (rankingDelGanador <= 40) adn.q2++;
+                    else if (rankingDelGanador <= 60) adn.q3++;
+                    else if (rankingDelGanador <= 80) adn.q4++;
+                    else adn.q5++;
+                }
+
+                let dist = (sig - actual + 100) % 100; statsDistancia[dist]++;
+                let eA = getEstructura(actual); let eS = getEstructura(sig);
+                if (eA.esPar && eS.esPar) statsParidad.par_par++;
+                if (eA.esPar && !eS.esPar) statsParidad.par_imp++;
+                if (!eA.esPar && eS.esPar) statsParidad.imp_par++;
+                if (!eA.esPar && !eS.esPar) statsParidad.imp_imp++;
+                totalTransiciones++;
+            }
+        }
+
+        function generarHTMLAdn(numTarget, titulo, colorClase) {
+            let adn = adnNumeros[numTarget];
+            if (!adn || adn.vecesQueSalio === 0) return `<div style="color:#94a3b8;">Sin datos estadísticos suficientes.</div>`;
+
+            let promRank = Math.round(adn.historialRankings.reduce((a, b) => a + b, 0) / adn.vecesQueSalio);
+            let promGap = adn.historialGaps.length > 0 ? Math.round(adn.historialGaps.reduce((a, b) => a + b, 0) / adn.historialGaps.length) : 'N/A';
+            let horaFav = Object.keys(adn.afinidadesHorarias).reduce((a, b) => adn.afinidadesHorarias[a] > adn.afinidadesHorarias[b] ? a : b);
+
+            let pQ1 = Math.round((adn.q1 / adn.vecesQueSalio) * 100);
+            let pQ2 = Math.round((adn.q2 / adn.vecesQueSalio) * 100);
+            let pQ3 = Math.round((adn.q3 / adn.vecesQueSalio) * 100);
+            let pQ4 = Math.round((adn.q4 / adn.vecesQueSalio) * 100);
+            let pQ5 = Math.round((adn.q5 / adn.vecesQueSalio) * 100);
+
+            let ultimosRankings = adn.historialRankings.slice(-10);
+
+            let tagsQuintilHtml = ultimosRankings.map(r => {
+                let q = r <= 20 ? 'Q1' : r <= 40 ? 'Q2' : r <= 60 ? 'Q3' : r <= 80 ? 'Q4' : 'Q5';
+                let bg = r <= 20 ? '#14532d' : r <= 40 ? '#0c4a6e' : r <= 60 ? '#334155' : r <= 80 ? '#78350f' : '#7f1d1d';
+                let c = r <= 20 ? '#4ade80' : r <= 40 ? '#38bdf8' : r <= 60 ? '#cbd5e1' : r <= 80 ? '#fbbf24' : '#f87171';
+                return `<span class="tag-rank" style="background:${bg}; color:${c}; border-color:${c};">${q}</span>`;
+            }).join(' <span style="color:#64748b; font-size:10px;">➔</span> ');
+
+            let tagsGapHtml = adn.historialGaps.slice(-10).map(g => `<span class="tag-rank tag-gap">Sleep: ${g} d.</span>`).join('');
+
+            return `
+            <div class="adn-header" style="color: ${colorClase};">${titulo} 
+                <span style="font-size: 28px;">${numTarget.toString().padStart(2, '0')}</span>
+            </div>
+            <div style="font-size: 12px; color: #cbd5e1; margin-bottom: 5px;">
+                Victorias Reales: ${adn.vecesQueSalio} | Rank Histórico: <b>#${promRank}</b>
+            </div>
+            
+            <div class="grid-adn-stats">
+                <div class="caja-quintil q1-bg">Q1<br>${pQ1}%</div>
+                <div class="caja-quintil q2-bg">Q2<br>${pQ2}%</div>
+                <div class="caja-quintil q3-bg">Q3<br>${pQ3}%</div>
+                <div class="caja-quintil q4-bg">Q4<br>${pQ4}%</div>
+                <div class="caja-quintil q5-bg">Q5<br>${pQ5}%</div>
+            </div>
+
+            <div style="font-size: 12px; color: #facc15; margin-top: 10px; border: 1px dashed #ca8a04; padding: 6px; border-radius: 4px; background: #422006;">
+                ⏱️ Hora Max. Rendimiento: <b>${horaFav}</b><br>
+                🛌 Promedio de Sueño (Gap): <b>${promGap} sorteos</b>
+            </div>
+            
+            <div style="font-size: 10px; color: #93c5fd; font-weight: bold; margin-top: 10px;">Secuencia Zonal Histórica:</div>
+            <div class="historial-tags">${tagsQuintilHtml}</div>
+            
+            <div style="font-size: 10px; color: #f0abfc; font-weight: bold; margin-top: 5px;">Ciclos de Letargo antes de ganar:</div>
+            <div class="historial-tags">${tagsGapHtml}</div>
+        `;
+        }
+
+        function ejecutarAuditoria() {
+            if (datosCompletos.length === 0) { alert("Base vacía. Sube el CSV."); return; }
+            let fechaTarget = document.getElementById('fechaEvaluar').value;
+            let horaTarget = document.getElementById('horaEvaluar').value;
+            let indiceActual = datosCompletos.findIndex(d => d.fecha === fechaTarget && d.hora === horaTarget);
+            if (indiceActual === -1) { alert("Sorteo no encontrado."); return; }
+
+            let sorteoActual = datosCompletos[indiceActual];
+            let sorteoSiguiente = (indiceActual + 1 < datosCompletos.length) ? datosCompletos[indiceActual + 1] : null;
+            let horaPrediccion = sorteoSiguiente ? sorteoSiguiente.hora : horaTarget;
+
+            let historialEntrenamiento = datosCompletos.slice(0, indiceActual + 1);
+            let statsDistancia = new Array(100).fill(0);
+            let statsParidad = { par_par: 0, par_imp: 0, imp_par: 0, imp_imp: 0 };
+            let totalTransiciones = 0;
+            let ultimaVezVisto = new Array(100).fill(-1);
+
+            for (let i = 0; i < historialEntrenamiento.length - 1; i++) {
+                let actual = historialEntrenamiento[i].num; let sig = historialEntrenamiento[i + 1].num;
+                ultimaVezVisto[actual] = i;
+                let dist = (sig - actual + 100) % 100; statsDistancia[dist]++;
+                let eA = getEstructura(actual); let eS = getEstructura(sig);
+                if (eA.esPar && eS.esPar) statsParidad.par_par++;
+                if (eA.esPar && !eS.esPar) statsParidad.par_imp++;
+                if (!eA.esPar && eS.esPar) statsParidad.imp_par++;
+                if (!eA.esPar && !eS.esPar) statsParidad.imp_imp++;
+                totalTransiciones++;
+            }
+            ultimaVezVisto[sorteoActual.num] = historialEntrenamiento.length - 1;
+
+            let numBase = sorteoActual.num; let estBase = getEstructura(numBase); let scores = [];
+
+            for (let candidato = 0; candidato < 100; candidato++) {
+                let estCand = getEstructura(candidato);
+                let dist = (candidato - numBase + 100) % 100; let pDist = (statsDistancia[dist] / totalTransiciones) * 1000;
+                let pPar = 0;
+                if (estBase.esPar && estCand.esPar) pPar = statsParidad.par_par;
+                if (estBase.esPar && !estCand.esPar) pPar = statsParidad.par_imp;
+                if (!estBase.esPar && estCand.esPar) pPar = statsParidad.imp_par;
+                if (!estBase.esPar && !estCand.esPar) pPar = statsParidad.imp_imp;
+                scores.push({ num: candidato, score: pDist + ((pPar / totalTransiciones) * 500) });
+            }
+
+            scores.sort((a, b) => b.score - a.score);
+            scores.forEach((obj, index) => { obj.rangoExacto = index + 1; });
+
+            // CÁLCULOS DE LOS 3 MOTORES PREDICTIVOS
+            scores.forEach(obj => {
+                let adn = adnNumeros[obj.num];
+                if (adn.vecesQueSalio > 0) {
+                    // 1. Resonancia EXACTA (+/- 2)
+                    let coincidenciaExacta = adn.historialRankings.filter(r => Math.abs(r - obj.rangoExacto) <= 2).length;
+                    obj.resonanciaExacta = (coincidenciaExacta / adn.vecesQueSalio) * 100;
+
+                    // 2. Resonancia ZONAL
+                    let zonaActual = obj.rangoExacto <= 20 ? 1 : obj.rangoExacto <= 40 ? 2 : obj.rangoExacto <= 60 ? 3 : obj.rangoExacto <= 80 ? 4 : 5;
+                    let coincidenciaZonal = 0;
+                    if (zonaActual === 1) coincidenciaZonal = adn.q1;
+                    else if (zonaActual === 2) coincidenciaZonal = adn.q2;
+                    else if (zonaActual === 3) coincidenciaZonal = adn.q3;
+                    else if (zonaActual === 4) coincidenciaZonal = adn.q4;
+                    else if (zonaActual === 5) coincidenciaZonal = adn.q5;
+                    obj.resonanciaZonal = (coincidenciaZonal / adn.vecesQueSalio) * 100;
+                    obj.nombreZona = `Q${zonaActual}`;
+
+                    // 3. Score FRANCOTIRADOR 3D (Rank + Hora + Gap)
+                    let pctHora = (adn.afinidadesHorarias[horaPrediccion] / adn.vecesQueSalio) * 100;
+                    let gapActual = -1;
+                    if (ultimaVezVisto[obj.num] !== -1) { gapActual = historialEntrenamiento.length - ultimaVezVisto[obj.num]; }
+                    obj.gapActual = gapActual;
+
+                    let pctGap = 0;
+                    if (gapActual !== -1 && adn.historialGaps.length > 0) {
+                        let coincidenciaGap = adn.historialGaps.filter(g => Math.abs(g - gapActual) <= 3).length;
+                        pctGap = (coincidenciaGap / adn.historialGaps.length) * 100;
+                    }
+
+                    // Fórmula de Fuerza 3D
+                    obj.score3D = (obj.resonanciaExacta * 0.45) + (pctHora * 0.25) + (pctGap * 0.30);
+                } else {
+                    obj.resonanciaExacta = 0; obj.resonanciaZonal = 0; obj.score3D = 0; obj.gapActual = "N/A"; obj.nombreZona = "N/A";
+                }
+            });
+
+            // Extraer los 3 Grupos Competitivos
+            let top20_3D = [...scores].sort((a, b) => b.score3D - a.score3D).slice(0, 20);
+            let top20_Zonal = [...scores].sort((a, b) => b.resonanciaZonal - a.resonanciaZonal).slice(0, 20);
+            let top20_Exacto = [...scores].sort((a, b) => b.resonanciaExacta - a.resonanciaExacta).slice(0, 20);
+
+            renderizarAuditoria(sorteoActual, sorteoSiguiente, scores, top20_3D, top20_Zonal, top20_Exacto, horaPrediccion);
+        }
+
+        function renderizarAuditoria(actual, siguienteReal, scores, top20_3D, top20_Zonal, top20_Exacto, horaTarget) {
+            document.getElementById('resultadoContainer').style.display = 'block';
+            document.getElementById('adnSemilla').innerHTML = generarHTMLAdn(actual.num, 'Evaluando Semilla:', '#3b82f6');
+
+            if (siguienteReal) document.getElementById('adnGanador').innerHTML = generarHTMLAdn(siguienteReal.num, 'Ganador Real:', '#10b981');
+            else document.getElementById('adnGanador').innerHTML = `<div style="padding: 20px; color:#f59e0b; text-align:center;">🔮 Evaluando el futuro ciego (No hay datos reales posteriores).</div>`;
+
+            let winNum = siguienteReal ? siguienteReal.num : -1;
+
+            // Render Motor 1: 3D Sniper
+            let grid3D = document.getElementById('gridRes3D'); grid3D.innerHTML = '';
+            top20_3D.forEach(item => {
+                let esGanador = (item.num === winNum) ? 'es-ganador' : '';
+                grid3D.innerHTML += `
+                <div class="num-card res-card-3d ${esGanador}">
+                    <div class="num-rank" style="color: #d8b4fe;">#${item.rangoExacto}</div>
+                    <div class="num-bola">${item.num.toString().padStart(2, '0')}</div>
+                    <div class="micro-tag" style="color:#d8b4fe;">Gap: ${item.gapActual}d</div>
+                    <div class="res-porcentaje txt-3d">Fuerza 3D: ${item.score3D.toFixed(1)} Pts</div>
+                </div>`;
+            });
+
+            // Render Motor 2: Zonal
+            let gridZonal = document.getElementById('gridGenZonal'); gridZonal.innerHTML = '';
+            top20_Zonal.forEach(item => {
+                let esGanador = (item.num === winNum) ? 'es-ganador' : '';
+                gridZonal.innerHTML += `
+                <div class="num-card res-card-zonal ${esGanador}">
+                    <div class="num-rank" style="color: #6ee7b7;">${item.nombreZona}</div>
+                    <div class="num-bola">${item.num.toString().padStart(2, '0')}</div>
+                    <div class="res-porcentaje txt-zonal">Zona Match: ${item.resonanciaZonal.toFixed(0)}%</div>
+                </div>`;
+            });
+
+            // Render Motor 3: Exacto
+            let gridExacto = document.getElementById('gridResExacta'); gridExacto.innerHTML = '';
+            top20_Exacto.forEach(item => {
+                let esGanador = (item.num === winNum) ? 'es-ganador' : '';
+                gridExacto.innerHTML += `
+                <div class="num-card res-card-exacta ${esGanador}">
+                    <div class="num-rank" style="color: #93c5fd;">#${item.rangoExacto}</div>
+                    <div class="num-bola">${item.num.toString().padStart(2, '0')}</div>
+                    <div class="res-porcentaje txt-exacto">Rank Match: ${item.resonanciaExacta.toFixed(0)}%</div>
+                </div>`;
+            });
+
+            // Render Quintiles Base
+            dibujarQuintil('gridQ1', scores.slice(0, 20), winNum);
+            dibujarQuintil('gridQ2', scores.slice(20, 40), winNum);
+            dibujarQuintil('gridQ3', scores.slice(40, 60), winNum);
+            dibujarQuintil('gridQ4', scores.slice(60, 80), winNum);
+            dibujarQuintil('gridQ5', scores.slice(80, 100), winNum);
+        }
+
+        function dibujarQuintil(containerId, dataArray, ganadorNum) {
+            let grid = document.getElementById(containerId); grid.innerHTML = '';
+            dataArray.forEach(item => {
+                let esGanador = (item.num === ganadorNum) ? 'es-ganador' : '';
+                grid.innerHTML += `<div class="num-card ${esGanador}">
+                <div class="num-rank">#${item.rangoExacto}</div>
+                <div class="num-bola">${item.num.toString().padStart(2, '0')}</div>
+            </div>`;
+            });
+        }
+    </script>
+
+</body>
+
+</html>

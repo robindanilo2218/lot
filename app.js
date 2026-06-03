@@ -1,12 +1,19 @@
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(console.error);
 
-const DB_NAME = 'LotoDB_V7_1'; 
-let db, allDataCache = [], chartInstance = null, currentHighlight = null;
+const DB_NAME = 'LotoDB_V7_1_Dual'; 
+let db, cacheCSV1 = [], cacheCSV2 = [], allDataCache = [], chartInstance = null, currentHighlight = null;
+let activeDataset = 'csv1'; // 'csv1', 'csv2', 'both'
+let activeTableTab = 'csv1';
+let activeAnalysisTab = 'csv1';
 
 const initDB = () => {
     return new Promise((resolve, reject) => {
         const req = indexedDB.open(DB_NAME, 1);
-        req.onupgradeneeded = (e) => { if (!e.target.result.objectStoreNames.contains('sorteos')) e.target.result.createObjectStore('sorteos', { keyPath: 'id' }); };
+        req.onupgradeneeded = (e) => {
+            let db = e.target.result;
+            if (!db.objectStoreNames.contains('sorteos_csv1')) db.createObjectStore('sorteos_csv1', { keyPath: 'id' });
+            if (!db.objectStoreNames.contains('sorteos_csv2')) db.createObjectStore('sorteos_csv2', { keyPath: 'id' });
+        };
         req.onsuccess = (e) => { db = e.target.result; resolve(); };
         req.onerror = (e) => reject(e.target.error);
     });
@@ -20,43 +27,129 @@ function showView(viewId) {
 
 const safeSet = (id, html) => { let el = document.getElementById(id); if(el) el.innerHTML = html; };
 
+function normalizarSorteo(horaStr) {
+    let normalized = horaStr.toLowerCase().replace(/[^a-z0-9:]/g, ''); // "10:00am", "2:00pm", "9:00pm"
+    if (normalized.includes('10') || normalized.includes('11')) {
+        return "11:00 AM";
+    } else if (normalized.includes('2') || normalized.includes('3') || normalized.includes('14') || normalized.includes('15')) {
+        return "3:00 PM";
+    } else if (normalized.includes('9') || normalized.includes('21')) {
+        return "9:00 PM";
+    }
+    return "9:00 PM"; // fallback
+}
+
 async function attemptAutoLoad() {
-    if (allDataCache.length > 0) return; 
-    try { let res = await fetch('loteria_archivo_diaria_honduras_2026-06-02.csv'); if (res.ok) return await procesarCSV(await res.text(), true); } catch(e) {}
-    try { let res = await fetch('backup.json'); if (res.ok) return await guardarDatosMasivos(await res.json()); } catch(e) {}
-    try { let res = await fetch('data.csv'); if (res.ok) await procesarCSV(await res.text(), true); } catch(e) {}
+    let check1 = new Promise((resolve) => {
+        db.transaction('sorteos_csv1', 'readonly').objectStore('sorteos_csv1').count().onsuccess = (e) => resolve(e.target.result);
+    });
+    let check2 = new Promise((resolve) => {
+        db.transaction('sorteos_csv2', 'readonly').objectStore('sorteos_csv2').count().onsuccess = (e) => resolve(e.target.result);
+    });
+    
+    let count1 = await check1;
+    let count2 = await check2;
+    
+    if (count1 === 0) {
+        try {
+            let res = await fetch('loteria_archivo_diaria_honduras_2026-06-02.csv');
+            if (res.ok) await procesarCSV(await res.text(), 'sorteos_csv1', true);
+        } catch(e) { console.error("Error auto-loading CSV1:", e); }
+    }
+    if (count2 === 0) {
+        try {
+            let res = await fetch('historial_completo_diaria.csv');
+            if (res.ok) await procesarCSV(await res.text(), 'sorteos_csv2', true);
+        } catch(e) { console.error("Error auto-loading CSV2:", e); }
+    }
+    
+    await loadDataFromDB();
 }
 
 document.getElementById('csvFileInput').addEventListener('change', e => {
-    if(e.target.files[0]) { let r = new FileReader(); r.onload = async ev => await procesarCSV(ev.target.result, false); r.readAsText(e.target.files[0]); }
+    if(e.target.files[0]) {
+        let r = new FileReader();
+        let targetStore = activeDataset === 'csv2' ? 'sorteos_csv2' : 'sorteos_csv1';
+        r.onload = async ev => await procesarCSV(ev.target.result, targetStore, false);
+        r.readAsText(e.target.files[0]);
+    }
 });
 
 document.getElementById('jsonFileInput').addEventListener('change', e => {
-    if(e.target.files[0]) { let r = new FileReader(); r.onload = async ev => { try { let data = JSON.parse(ev.target.result); await guardarDatosMasivos(data); alert(`¡JSON Cargado! ${data.length} registros.`); } catch(err) { alert("Error leyendo JSON"); } }; r.readAsText(e.target.files[0]); }
+    if(e.target.files[0]) {
+        let r = new FileReader();
+        r.onload = async ev => {
+            try {
+                let data = JSON.parse(ev.target.result);
+                let targetStore = activeDataset === 'csv2' ? 'sorteos_csv2' : 'sorteos_csv1';
+                await guardarDatosMasivos(data, targetStore);
+                alert(`¡JSON Cargado! ${data.length} registros.`);
+            } catch(err) {
+                alert("Error leyendo JSON");
+            }
+        };
+        r.readAsText(e.target.files[0]);
+    }
 });
 
-async function guardarDatosMasivos(dataArray) {
-    const tx = db.transaction('sorteos', 'readwrite');
-    const store = tx.objectStore('sorteos');
+async function guardarDatosMasivos(dataArray, storeName) {
+    const tx = db.transaction(storeName, 'readwrite');
+    const store = tx.objectStore(storeName);
     store.clear(); dataArray.forEach(item => store.put(item));
     tx.oncomplete = () => loadDataFromDB();
 }
 
-async function procesarCSV(csvText, silent = false) {
+async function procesarCSV(csvText, storeName, silent = false) {
     const rows = csvText.split(/\n(?=(?:(?:[^"]*"){2})*[^"]*$)/);
     let data = [];
+    if (rows.length === 0) return;
+    
+    const header = rows[0].toLowerCase();
+    let isHistorialCompleto = header.includes('numero sorteado') || header.includes('multiplicador');
+    
     for (let i = 1; i < rows.length; i++) {
         if (!rows[i].trim()) continue;
         const cols = rows[i].split(/,(?=(?:(?:[^"]*"){2})*[^"]*$)/);
-        if (cols.length >= 5) {
-            let fechaStr = cols[1].replace(/"/g, ''), sorteoStr = cols[3].replace(/"/g, ''), numVal = parseInt(cols[4].replace(/"/g, ''), 10);
-            if (isNaN(numVal)) continue;
-            let hp = sorteoStr.includes('11') ? 11 : (sorteoStr.includes('3') ? 15 : 21);
-            data.push({ id: cols[0].replace(/"/g, ''), fecha: fechaStr, sorteo: sorteoStr, numero: numVal, timestamp: new Date(fechaStr+"T00:00:00").getTime() + (hp * 3600000) });
+        
+        if (isHistorialCompleto) {
+            if (cols.length >= 3) {
+                let fechaStr = cols[0].replace(/"/g, '').trim();
+                let horaStr = cols[1].replace(/"/g, '').trim();
+                let numVal = parseInt(cols[2].replace(/"/g, '').trim(), 10);
+                if (isNaN(numVal)) continue;
+                
+                let sorteoStr = normalizarSorteo(horaStr);
+                let hp = sorteoStr.includes('11') ? 11 : (sorteoStr.includes('3') ? 15 : 21);
+                data.push({
+                    id: `historial_${fechaStr}_${sorteoStr.replace(/[\s:]/g, '')}`,
+                    fecha: fechaStr,
+                    sorteo: sorteoStr,
+                    numero: numVal,
+                    timestamp: new Date(fechaStr+"T00:00:00").getTime() + (hp * 3600000)
+                });
+            }
+        } else {
+            if (cols.length >= 5) {
+                let idStr = cols[0].replace(/"/g, '').trim();
+                let fechaStr = cols[1].replace(/"/g, '').trim();
+                let sorteoStrRaw = cols[3].replace(/"/g, '').trim();
+                let numVal = parseInt(cols[4].replace(/"/g, '').trim(), 10);
+                if (isNaN(numVal)) continue;
+                
+                let sorteoStr = normalizarSorteo(sorteoStrRaw);
+                let hp = sorteoStr.includes('11') ? 11 : (sorteoStr.includes('3') ? 15 : 21);
+                data.push({
+                    id: idStr || `diaria_${fechaStr}_${sorteoStr.replace(/[\s:]/g, '')}`,
+                    fecha: fechaStr,
+                    sorteo: sorteoStr,
+                    numero: numVal,
+                    timestamp: new Date(fechaStr+"T00:00:00").getTime() + (hp * 3600000)
+                });
+            }
         }
     }
     data.sort((a, b) => a.timestamp - b.timestamp);
-    await guardarDatosMasivos(data);
+    await guardarDatosMasivos(data, storeName);
     if(!silent) alert(`¡Cargado! ${data.length} procesados.`);
 }
 
@@ -73,18 +166,122 @@ window.guardarSorteoManual = () => {
     let f = document.getElementById('in-fecha').value, s = document.getElementById('in-sorteo').value, n = document.getElementById('in-numero').value;
     if(!f || !s || n==="") return alert("Completa los campos");
     let hp = s.includes('11') ? 11 : (s.includes('3') ? 15 : 21), ts = new Date(f+"T00:00:00").getTime() + (hp * 3600000);
-    const tx = db.transaction('sorteos', 'readwrite');
-    tx.objectStore('sorteos').put({ id: `manual_${f}_${Date.now()}`, fecha: f, sorteo: s, numero: parseInt(n,10), timestamp: ts });
+    
+    let storeName = activeDataset === 'csv2' ? 'sorteos_csv2' : 'sorteos_csv1';
+    const tx = db.transaction(storeName, 'readwrite');
+    tx.objectStore(storeName).put({ id: `manual_${f}_${Date.now()}`, fecha: f, sorteo: s, numero: parseInt(n,10), timestamp: ts });
     tx.oncomplete = () => { ocultarModalAgregar(); loadDataFromDB(); };
 };
 
 async function loadDataFromDB() {
-    const tx = db.transaction('sorteos', 'readonly');
-    tx.objectStore('sorteos').getAll().onsuccess = (e) => {
-        allDataCache = e.target.result.sort((a, b) => a.timestamp - b.timestamp);
-        actualizarDashboard(); actualizarTabla();
+    const tx = db.transaction(['sorteos_csv1', 'sorteos_csv2'], 'readonly');
+    let req1 = tx.objectStore('sorteos_csv1').getAll();
+    req1.onsuccess = (e) => {
+        cacheCSV1 = e.target.result.sort((a, b) => a.timestamp - b.timestamp);
+    };
+    let req2 = tx.objectStore('sorteos_csv2').getAll();
+    req2.onsuccess = (e) => {
+        cacheCSV2 = e.target.result.sort((a, b) => a.timestamp - b.timestamp);
+    };
+    tx.oncomplete = () => {
+        aplicarDatasetActivo();
     };
 }
+
+function aplicarDatasetActivo() {
+    if (activeDataset === 'csv1') {
+        allDataCache = cacheCSV1;
+        document.getElementById('tableTabsContainer')?.classList.add('hidden');
+        document.getElementById('analysisTabsContainer')?.classList.add('hidden');
+        document.getElementById('comparison-embudo-panel')?.classList.add('hidden');
+    } else if (activeDataset === 'csv2') {
+        allDataCache = cacheCSV2;
+        document.getElementById('tableTabsContainer')?.classList.add('hidden');
+        document.getElementById('analysisTabsContainer')?.classList.add('hidden');
+        document.getElementById('comparison-embudo-panel')?.classList.add('hidden');
+    } else {
+        // 'both'
+        allDataCache = activeTableTab === 'csv2' ? cacheCSV2 : cacheCSV1;
+        document.getElementById('tableTabsContainer')?.classList.remove('hidden');
+        document.getElementById('analysisTabsContainer')?.classList.remove('hidden');
+        document.getElementById('comparison-embudo-panel')?.classList.remove('hidden');
+    }
+    actualizarDashboard();
+    actualizarTabla();
+    if (window.lastGlobalIndex !== undefined) {
+        let currentSource = activeDataset === 'both' ? activeAnalysisTab : activeDataset;
+        verAnalisisDeDataset(currentSource, window.lastGlobalIndex);
+    }
+}
+
+window.switchDataset = function(value) {
+    activeDataset = value;
+    aplicarDatasetActivo();
+};
+
+window.switchTableTab = function(tab) {
+    activeTableTab = tab;
+    let btn1 = document.getElementById('tabBtn-csv1');
+    let btn2 = document.getElementById('tabBtn-csv2');
+    if (btn1 && btn2) {
+        if (tab === 'csv1') {
+            btn1.className = "flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white";
+            btn2.className = "flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200";
+        } else {
+            btn2.className = "flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white";
+            btn1.className = "flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200";
+        }
+    }
+    aplicarDatasetActivo();
+};
+
+window.switchAnalysisTab = function(source) {
+    activeAnalysisTab = source;
+    let btn1 = document.getElementById('analysisTabBtn-csv1');
+    let btn2 = document.getElementById('analysisTabBtn-csv2');
+    if (btn1 && btn2) {
+        if (source === 'csv1') {
+            btn1.className = "flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white";
+            btn2.className = "flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200";
+        } else {
+            btn2.className = "flex-1 text-center py-2 rounded-lg text-xs font-black bg-blue-600 text-white";
+            btn1.className = "flex-1 text-center py-2 rounded-lg text-xs font-black text-slate-400 hover:text-slate-200";
+        }
+    }
+    
+    let currentDraw = (window.lastDatasetSource === 'csv2' ? cacheCSV2 : cacheCSV1)[window.lastGlobalIndex];
+    if (currentDraw) {
+        let targetData = source === 'csv2' ? cacheCSV2 : cacheCSV1;
+        let matchIdx = targetData.findIndex(d => d.fecha === currentDraw.fecha && d.sorteo === currentDraw.sorteo);
+        if (matchIdx === -1) {
+            let closestIdx = 0;
+            let minDiff = Infinity;
+            let targetTime = currentDraw.timestamp;
+            for (let i = 0; i < targetData.length; i++) {
+                let diff = Math.abs(targetData[i].timestamp - targetTime);
+                if (diff < minDiff) {
+                    minDiff = diff;
+                    closestIdx = i;
+                }
+            }
+            matchIdx = closestIdx;
+        }
+        window.lastDatasetSource = source;
+        window.lastGlobalIndex = matchIdx;
+        verAnalisisDeDataset(source, matchIdx);
+    }
+};
+
+window.verAnalisisDeDataset = function(source, index) {
+    let targetData = source === 'csv2' ? cacheCSV2 : cacheCSV1;
+    if (index < 0 || index >= targetData.length) return;
+    
+    window.lastDatasetSource = source;
+    window.lastGlobalIndex = index;
+    allDataCache = targetData;
+    
+    verAnalisis(index);
+};
 
 const factorial = (n) => (n <= 1) ? 1 : n * factorial(n - 1);
 const poisson = (k, lambda) => (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
@@ -114,25 +311,103 @@ window.toggleHighlight = (num) => {
 };
 
 function actualizarDashboard() {
-    if (allDataCache.length === 0) return;
-    safeSet('stat-total', allDataCache.length);
-    let frecs = new Array(100).fill(0), sum = 0;
-    allDataCache.forEach(d => { frecs[d.numero]++; sum += d.numero; });
-    safeSet('stat-hot', frecs.indexOf(Math.max(...frecs)).toString().padStart(2, '0'));
-    safeSet('stat-cold', frecs.indexOf(Math.min(...frecs.filter(f=>f>0))).toString().padStart(2, '0'));
-    safeSet('stat-avg', (sum / allDataCache.length).toFixed(1));
     const ctx = document.getElementById('mainChart');
-    if(ctx) {
-        if(chartInstance) chartInstance.destroy();
-        chartInstance = new Chart(ctx.getContext('2d'), { type: 'line', data: { labels: Array.from({length: 100}, (_,i)=>i), datasets: [{ data: frecs, borderColor: '#3b82f6', tension: 0.3, fill: true, backgroundColor: 'rgba(59, 130, 246, 0.2)' }] }, options: { scales: { x: { display: false } }, plugins: { legend: { display: false } } } });
+    if (!ctx) return;
+    
+    if (activeDataset !== 'both') {
+        if (allDataCache.length === 0) return;
+        safeSet('stat-total', allDataCache.length);
+        let frecs = new Array(100).fill(0), sum = 0;
+        allDataCache.forEach(d => { frecs[d.numero]++; sum += d.numero; });
+        safeSet('stat-hot', frecs.indexOf(Math.max(...frecs)).toString().padStart(2, '0'));
+        safeSet('stat-cold', frecs.indexOf(Math.min(...frecs.filter(f=>f>0))).toString().padStart(2, '0'));
+        safeSet('stat-avg', (sum / allDataCache.length).toFixed(1));
+        
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 100}, (_,i)=>i),
+                datasets: [{
+                    label: activeDataset === 'csv1' ? 'Archivo 1 (Reciente)' : 'Archivo 2 (Completo)',
+                    data: frecs,
+                    borderColor: '#3b82f6',
+                    tension: 0.3,
+                    fill: true,
+                    backgroundColor: 'rgba(59, 130, 246, 0.2)'
+                }]
+            },
+            options: {
+                scales: { x: { display: false } },
+                plugins: { legend: { display: true, labels: { color: '#94a3b8' } } }
+            }
+        });
+    } else {
+        if (cacheCSV1.length === 0 && cacheCSV2.length === 0) return;
+        
+        let frecs1 = new Array(100).fill(0), sum1 = 0;
+        cacheCSV1.forEach(d => { frecs1[d.numero]++; sum1 += d.numero; });
+        let hot1 = frecs1.indexOf(Math.max(...frecs1)).toString().padStart(2, '0');
+        let cold1 = frecs1.indexOf(Math.min(...frecs1.filter(f=>f>0))).toString().padStart(2, '0');
+        let avg1 = cacheCSV1.length ? (sum1 / cacheCSV1.length).toFixed(1) : '-';
+        
+        let frecs2 = new Array(100).fill(0), sum2 = 0;
+        cacheCSV2.forEach(d => { frecs2[d.numero]++; sum2 += d.numero; });
+        let hot2 = frecs2.indexOf(Math.max(...frecs2)).toString().padStart(2, '0');
+        let cold2 = frecs2.indexOf(Math.min(...frecs2.filter(f=>f>0))).toString().padStart(2, '0');
+        let avg2 = cacheCSV2.length ? (sum2 / cacheCSV2.length).toFixed(1) : '-';
+        
+        safeSet('stat-total', `<span class="text-blue-400">${cacheCSV1.length}</span> <span class="text-slate-500">/</span> <span class="text-purple-400">${cacheCSV2.length}</span>`);
+        safeSet('stat-hot', `<span class="text-red-400">${hot1}</span> <span class="text-slate-500">/</span> <span class="text-fuchsia-400">${hot2}</span>`);
+        safeSet('stat-cold', `<span class="text-blue-300">${cold1}</span> <span class="text-slate-500">/</span> <span class="text-indigo-300">${cold2}</span>`);
+        safeSet('stat-avg', `<span class="text-green-400">${avg1}</span> <span class="text-slate-500">/</span> <span class="text-teal-400">${avg2}</span>`);
+        
+        if (chartInstance) chartInstance.destroy();
+        chartInstance = new Chart(ctx.getContext('2d'), {
+            type: 'line',
+            data: {
+                labels: Array.from({length: 100}, (_,i)=>i),
+                datasets: [
+                    {
+                        label: 'Archivo 1 (Reciente)',
+                        data: frecs1,
+                        borderColor: '#3b82f6',
+                        tension: 0.3,
+                        fill: false
+                    },
+                    {
+                        label: 'Archivo 2 (Completo)',
+                        data: frecs2,
+                        borderColor: '#d946ef',
+                        tension: 0.3,
+                        fill: false
+                    }
+                ]
+            },
+            options: {
+                scales: { x: { display: false } },
+                plugins: { legend: { display: true, labels: { color: '#94a3b8' } } }
+            }
+        });
     }
 }
 
 function actualizarTabla() {
     const tbody = document.getElementById('tableBody'); if(!tbody) return;
-    tbody.innerHTML = [...allDataCache].reverse().slice(0, 100).map(row => {
-        return `<tr><td class="p-4 font-mono">${row.fecha}</td><td class="p-4 text-slate-400">${row.sorteo}</td><td class="p-4 text-xl font-black text-white">${row.numero.toString().padStart(2, '0')}</td><td class="p-4"><button onclick="verAnalisis(${allDataCache.findIndex(d=>d.id===row.id)})" class="bg-blue-600 hover:bg-blue-500 text-xs px-3 py-2 rounded font-bold shadow">Analizar</button></td></tr>`;
-    }).join('');
+    const tabsContainer = document.getElementById('tableTabsContainer');
+    
+    if (activeDataset === 'both') {
+        if (tabsContainer) tabsContainer.classList.remove('hidden');
+        let targetData = activeTableTab === 'csv2' ? cacheCSV2 : cacheCSV1;
+        tbody.innerHTML = [...targetData].reverse().slice(0, 100).map(row => {
+            return `<tr><td class="p-4 font-mono">${row.fecha}</td><td class="p-4 text-slate-400">${row.sorteo}</td><td class="p-4 text-xl font-black text-white">${row.numero.toString().padStart(2, '0')}</td><td class="p-4"><button onclick="verAnalisisDeDataset('${activeTableTab}', ${targetData.findIndex(d=>d.id===row.id)})" class="bg-blue-600 hover:bg-blue-500 text-xs px-3 py-2 rounded font-bold shadow">Analizar</button></td></tr>`;
+        }).join('');
+    } else {
+        if (tabsContainer) tabsContainer.classList.add('hidden');
+        tbody.innerHTML = [...allDataCache].reverse().slice(0, 100).map(row => {
+            return `<tr><td class="p-4 font-mono">${row.fecha}</td><td class="p-4 text-slate-400">${row.sorteo}</td><td class="p-4 text-xl font-black text-white">${row.numero.toString().padStart(2, '0')}</td><td class="p-4"><button onclick="verAnalisisDeDataset('${activeDataset}', ${allDataCache.findIndex(d=>d.id===row.id)})" class="bg-blue-600 hover:bg-blue-500 text-xs px-3 py-2 rounded font-bold shadow">Analizar</button></td></tr>`;
+        }).join('');
+    }
 }
 
 function construirGrid(arr, containerId, targetNum) {
@@ -493,6 +768,80 @@ window.verAnalisis = function(globalIndex) {
     ]);
     window.lastBlacklist = blacklist;
     window.renderCobertura(21, poolCisne, blacklist);
+    
+    if (activeDataset === 'both') {
+        renderCompPanel(row);
+    }
 };
+
+function renderCompPanel(currentDraw) {
+    let panel = document.getElementById('comparison-embudo-panel');
+    if (!panel) return;
+    
+    let idx1 = cacheCSV1.findIndex(d => d.fecha === currentDraw.fecha && d.sorteo === currentDraw.sorteo);
+    let idx2 = cacheCSV2.findIndex(d => d.fecha === currentDraw.fecha && d.sorteo === currentDraw.sorteo);
+    
+    let top21_1 = [];
+    let top21_2 = [];
+    let origCache = allDataCache;
+    
+    if (idx1 !== -1) {
+        allDataCache = cacheCSV1;
+        top21_1 = getTop21ForIndex(idx1);
+    }
+    if (idx2 !== -1) {
+        allDataCache = cacheCSV2;
+        top21_2 = getTop21ForIndex(idx2);
+    }
+    
+    allDataCache = origCache;
+    
+    let container1 = document.getElementById('comp-embudo-csv1');
+    if (container1) {
+        if (top21_1.length === 0) {
+            container1.innerHTML = '<span class="text-slate-500 italic text-xs">No hay datos para esta fecha en Archivo 1.</span>';
+        } else {
+            container1.innerHTML = top21_1.map((item, idx) => {
+                return `<div class="bg-indigo-900/50 border border-indigo-500/30 p-2 rounded-lg text-center highlightable cursor-pointer transition-all" data-num="${item.n}" onclick="toggleHighlight(${item.n})">
+                    <div class="text-[0.65rem] font-bold mb-1 text-blue-300">#${idx+1}</div>
+                    <div class="text-xl font-black text-white">${item.n.toString().padStart(2,'0')}</div>
+                </div>`;
+            }).join('');
+        }
+    }
+    
+    let container2 = document.getElementById('comp-embudo-csv2');
+    if (container2) {
+        if (top21_2.length === 0) {
+            container2.innerHTML = '<span class="text-slate-500 italic text-xs">No hay datos para esta fecha en Archivo 2.</span>';
+        } else {
+            container2.innerHTML = top21_2.map((item, idx) => {
+                return `<div class="bg-indigo-900/50 border border-indigo-500/30 p-2 rounded-lg text-center highlightable cursor-pointer transition-all" data-num="${item.n}" onclick="toggleHighlight(${item.n})">
+                    <div class="text-[0.65rem] font-bold mb-1 text-purple-300">#${idx+1}</div>
+                    <div class="text-xl font-black text-white">${item.n.toString().padStart(2,'0')}</div>
+                </div>`;
+            }).join('');
+        }
+    }
+    
+    let set1 = new Set(top21_1.map(x => x.n));
+    let matches = top21_2.filter(x => set1.has(x.n)).map(x => x.n);
+    let matchEl = document.getElementById('comp-matches');
+    if (matchEl) {
+        if (matches.length === 0) {
+            matchEl.className = "font-black text-red-400 text-sm";
+            matchEl.innerText = "Ninguno";
+        } else {
+            matchEl.className = "font-black text-green-400 text-sm";
+            matchEl.innerHTML = matches.map(n => `<span class="bg-green-900 border border-green-500/50 text-green-300 px-2 py-1 rounded mx-1 text-base font-black inline-block">${n.toString().padStart(2,'0')}</span>`).join('');
+            
+            matches.forEach(n => {
+                document.querySelectorAll(`#comp-embudo-csv1 [data-num="${n}"], #comp-embudo-csv2 [data-num="${n}"]`).forEach(el => {
+                    el.className = "bg-green-950/80 border-green-400 shadow-[0_0_15px_rgba(74,222,128,0.5)] border p-2 rounded-lg text-center highlightable cursor-pointer hover:scale-105 transition-all";
+                });
+            });
+        }
+    }
+}
 
 initDB().then(() => { loadDataFromDB().then(attemptAutoLoad); }).catch(console.error);

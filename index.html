@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LotoStats V5.5 - Laser Focus Edition</title>
+    <title>LotoStats V5.9 - Elo & Frequency Maps</title>
     <link rel="manifest" href="manifest.json">
     <script src="https://cdn.tailwindcss.com"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
@@ -14,53 +14,28 @@
         .grid-timeline { display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 1rem; }
         .day-col { min-width: 5rem; background: #1e293b; border-radius: 0.5rem; border: 1px solid #334155; overflow: hidden; shrink-0; }
         .day-header { background: #334155; padding: 0.25rem; text-align: center; font-size: 0.7rem; font-weight: bold; color: #94a3b8; }
-        .draw-slot { padding: 0.5rem; text-align: center; border-bottom: 1px solid #334155; height: 3.5rem; display: flex; flex-direction: column; justify-content: center; }
+        .draw-slot { padding: 0.5rem; text-align: center; border-bottom: 1px solid #334155; min-height: 4rem; display: flex; flex-direction: column; justify-content: center; }
         .draw-slot:last-child { border-bottom: none; }
         .slot-time { font-size: 0.6rem; color: #64748b; line-height: 1; margin-bottom: 0.1rem; }
         .slot-num { font-size: 1.1rem; font-weight: 900; }
         .slot-empty { color: #334155; font-size: 0.8rem; }
-        
-        /* CLASES PARA EL LASER FOCUS */
-        .laser-focus {
-            box-shadow: 0 0 20px 5px rgba(250, 204, 21, 0.8) !important;
-            background-color: #ca8a04 !important; /* yellow-600 */
-            color: #ffffff !important;
-            border-color: #fef08a !important; /* yellow-200 */
-            transform: scale(1.15);
-            z-index: 50;
-            border-radius: 0.5rem;
-            transition: all 0.3s ease;
-        }
-        .laser-dim {
-            opacity: 0.15 !important;
-            filter: grayscale(100%);
-            transition: all 0.3s ease;
-        }
-        .highlightable {
-            transition: all 0.2s ease;
-        }
+        .laser-focus { box-shadow: 0 0 20px 5px rgba(250, 204, 21, 0.8) !important; background-color: #ca8a04 !important; color: #ffffff !important; border-color: #fef08a !important; transform: scale(1.15); z-index: 50; border-radius: 0.5rem; transition: all 0.3s ease; }
+        .laser-dim { opacity: 0.15 !important; filter: grayscale(100%); transition: all 0.3s ease; }
+        .highlightable { transition: all 0.2s ease; }
     </style>
 </head>
 <body class="bg-slate-900 text-slate-200 font-sans h-screen flex flex-col relative">
 
     <header class="bg-slate-900 p-4 shadow-xl flex flex-wrap justify-between items-center border-b border-slate-700 z-10 sticky top-0 gap-3">
-        <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-500">
-            🌌 LotoStats V5.5
-        </h1>
+        <h1 class="text-2xl font-black text-transparent bg-clip-text bg-gradient-to-r from-blue-400 via-purple-400 to-pink-500">🌌 LotoStats V5.9</h1>
         <div class="flex gap-2 flex-wrap items-center">
-            <input type="file" id="csvFileInput" accept=".csv" class="hidden">
-            <input type="file" id="jsonFileInput" accept=".json" class="hidden">
-            
+            <input type="file" id="csvFileInput" accept=".csv" class="hidden"><input type="file" id="jsonFileInput" accept=".json" class="hidden">
             <button onclick="document.getElementById('csvFileInput').click()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-xs font-bold transition">CSV</button>
             <button onclick="document.getElementById('jsonFileInput').click()" class="bg-slate-700 hover:bg-slate-600 px-3 py-2 rounded text-xs font-bold transition">Importar JSON</button>
             <button onclick="exportarJSON()" class="bg-blue-800 hover:bg-blue-700 px-3 py-2 rounded text-xs font-bold transition text-blue-200">Respaldar Data</button>
-            
             <div class="w-px h-6 bg-slate-700 mx-1 hidden md:block"></div>
-            
             <button onclick="mostrarModalAgregar()" class="bg-green-600 hover:bg-green-500 px-4 py-2 rounded text-sm font-bold shadow-[0_0_10px_rgba(22,163,74,0.5)] transition text-white">+ Añadir Sorteo</button>
-            
             <div class="w-px h-6 bg-slate-700 mx-1 hidden md:block"></div>
-
             <button onclick="showView('dashboard')" class="bg-slate-800 px-3 py-2 rounded text-sm border border-slate-600 hover:bg-slate-700">Dashboard</button>
             <button onclick="showView('historial')" class="bg-slate-800 px-3 py-2 rounded text-sm border border-slate-600 hover:bg-slate-700">Auditoría</button>
         </div>
@@ -70,22 +45,13 @@
         <div class="bg-slate-800 p-6 rounded-2xl border border-slate-600 w-full max-w-sm shadow-2xl">
             <h2 class="text-2xl font-black text-white mb-4">Ingresar Nuevo Sorteo</h2>
             <div class="space-y-4">
-                <div>
-                    <label class="block text-sm text-slate-400 mb-1">Fecha</label>
-                    <input type="date" id="in-fecha" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white outline-none focus:border-blue-500">
-                </div>
-                <div>
-                    <label class="block text-sm text-slate-400 mb-1">Horario</label>
+                <div><label class="block text-sm text-slate-400 mb-1">Fecha</label><input type="date" id="in-fecha" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white outline-none focus:border-blue-500"></div>
+                <div><label class="block text-sm text-slate-400 mb-1">Horario</label>
                     <select id="in-sorteo" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-white outline-none focus:border-blue-500">
-                        <option value="11:00 AM">11:00 AM</option>
-                        <option value="3:00 PM">3:00 PM</option>
-                        <option value="9:00 PM">9:00 PM</option>
+                        <option value="11:00 AM">11:00 AM</option><option value="3:00 PM">3:00 PM</option><option value="9:00 PM">9:00 PM</option>
                     </select>
                 </div>
-                <div>
-                    <label class="block text-sm text-slate-400 mb-1">Número Ganador (00-99)</label>
-                    <input type="number" id="in-numero" min="0" max="99" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-2xl font-black text-center text-white outline-none focus:border-blue-500">
-                </div>
+                <div><label class="block text-sm text-slate-400 mb-1">Número (00-99)</label><input type="number" id="in-numero" min="0" max="99" class="w-full bg-slate-900 border border-slate-600 rounded p-2 text-2xl font-black text-center text-white outline-none focus:border-blue-500"></div>
             </div>
             <div class="flex gap-3 mt-6">
                 <button onclick="ocultarModalAgregar()" class="flex-1 bg-slate-700 hover:bg-slate-600 py-2 rounded font-bold transition">Cancelar</button>
@@ -96,51 +62,34 @@
 
     <main class="flex-1 overflow-y-auto p-4 md:p-6" id="mainContent">
         
+        <!-- DASHBOARD -->
         <div id="view-dashboard" class="space-y-6">
             <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
-                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                    <h3 class="text-gray-400 text-xs font-bold uppercase">Total Sorteos</h3>
-                    <p id="stat-total" class="text-3xl font-black text-white mt-1">0</p>
-                </div>
-                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                    <h3 class="text-gray-400 text-xs font-bold uppercase">Más Frecuente (Hot)</h3>
-                    <p id="stat-hot" class="text-3xl font-black text-red-400 mt-1">-</p>
-                </div>
-                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                    <h3 class="text-gray-400 text-xs font-bold uppercase">Más Ausente (Frío)</h3>
-                    <p id="stat-cold" class="text-3xl font-black text-blue-300 mt-1">-</p>
-                </div>
-                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700">
-                    <h3 class="text-gray-400 text-xs font-bold uppercase">Promedio D+U</h3>
-                    <p id="stat-avg" class="text-3xl font-black text-green-400 mt-1">-</p>
-                </div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><h3 class="text-gray-400 text-xs font-bold uppercase">Total Sorteos</h3><p id="stat-total" class="text-3xl font-black text-white mt-1">0</p></div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><h3 class="text-gray-400 text-xs font-bold uppercase">Más Frecuente (Hot)</h3><p id="stat-hot" class="text-3xl font-black text-red-400 mt-1">-</p></div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><h3 class="text-gray-400 text-xs font-bold uppercase">Más Ausente (Frío)</h3><p id="stat-cold" class="text-3xl font-black text-blue-300 mt-1">-</p></div>
+                <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><h3 class="text-gray-400 text-xs font-bold uppercase">Promedio D+U</h3><p id="stat-avg" class="text-3xl font-black text-green-400 mt-1">-</p></div>
             </div>
             <div class="bg-slate-800 p-4 rounded-xl border border-slate-700"><canvas id="mainChart" height="80"></canvas></div>
         </div>
 
+        <!-- HISTORIAL -->
         <div id="view-historial" class="hidden">
             <div class="bg-slate-800 rounded-xl border border-slate-700 overflow-hidden">
-                <table class="w-full text-left text-sm">
-                    <thead class="bg-slate-700 text-slate-300">
-                        <tr><th class="p-4">Fecha</th><th class="p-4">Sorteo</th><th class="p-4">Número</th><th class="p-4">Acción</th></tr>
-                    </thead>
-                    <tbody id="tableBody" class="divide-y divide-slate-700/50"></tbody>
-                </table>
+                <table class="w-full text-left text-sm"><thead class="bg-slate-700 text-slate-300"><tr><th class="p-4">Fecha</th><th class="p-4">Sorteo</th><th class="p-4">Número</th><th class="p-4">Acción</th></tr></thead><tbody id="tableBody" class="divide-y divide-slate-700/50"></tbody></table>
             </div>
         </div>
 
+        <!-- BATICUEVA CUÁNTICA -->
         <div id="view-analisis" class="hidden space-y-6">
             
             <div class="flex flex-col md:flex-row justify-between items-center gap-4 bg-slate-800/50 p-2 rounded-xl border border-slate-700">
                 <button onclick="showView('historial')" class="text-blue-400 hover:text-blue-300 font-bold flex items-center gap-2 w-full md:w-auto justify-center">← Volver al Historial</button>
-                <div class="flex items-center gap-2">
-                    <span class="text-xs text-yellow-400 font-bold animate-pulse">✨ Toca cualquier número para usar el Laser Focus</span>
-                </div>
+                <span class="text-xs text-yellow-400 font-bold animate-pulse">✨ Toca cualquier número para usar el Laser Focus</span>
             </div>
             
             <div class="flex flex-col md:flex-row items-center gap-6 bg-slate-800 p-6 rounded-2xl border border-slate-700 shadow-xl relative overflow-hidden">
                 <div id="focus-number" class="text-7xl font-black text-white bg-blue-600 w-32 h-32 flex items-center justify-center rounded-full shadow-[0_0_30px_rgba(37,99,235,0.6)] border-4 border-blue-300 shrink-0">--</div>
-                
                 <div class="z-10 flex-1 text-center md:text-left">
                     <h2 class="text-3xl font-black text-white mb-3">Radiografía y Proyección</h2>
                     <div class="flex items-center justify-center md:justify-start gap-2 bg-slate-900/80 p-1.5 rounded-full border border-blue-900/50 inline-flex shadow-inner">
@@ -151,124 +100,171 @@
                 </div>
             </div>
 
+            <!-- Matriz de Contexto Micro -->
             <div class="bg-slate-800 p-5 rounded-2xl border border-purple-900/50">
                 <h3 class="text-lg font-bold text-purple-400 mb-4 border-b border-slate-700 pb-2">⏳ Matriz Temporal (Micro)</h3>
                 <p class="text-xs text-slate-400 mb-2 font-bold uppercase">PASADO (Anteriores 21 juegos):</p>
                 <div id="grid-antes" class="grid-timeline"></div>
-                <p class="text-xs text-slate-400 mt-4 mb-2 font-bold uppercase">FUTURO (Siguientes 21 juegos):</p>
+                <p class="text-xs text-slate-400 mt-4 mb-2 font-bold uppercase">FUTURO (Siguientes 21 juegos reales):</p>
                 <div id="grid-despues" class="grid-timeline"></div>
             </div>
 
+            <!-- LOS 6 EXTRA -->
             <div class="bg-gradient-to-r from-slate-800 to-slate-900 p-5 rounded-2xl border border-sky-600/50 shadow-xl">
                 <h3 class="text-md font-bold text-sky-400 mb-2 border-b border-slate-700 pb-2">⚡ 6 Números Extra (Ciclo Corto < 21 sorteos)</h3>
                 <p class="text-xs text-slate-400 mb-4">Números históricos cuyo Cuartil Rápido (Q1) es menor a 7 días. Suelen asomarse pronto.</p>
-                <div id="an-short-cycle" class="flex flex-wrap gap-3"></div>
+                <div id="an-short-cycle" class="flex flex-wrap gap-3 mt-4"></div>
             </div>
 
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Cruz Numerológica -->
+                <div class="bg-slate-800 p-5 rounded-2xl border border-amber-700/50 shadow-xl">
+                    <h3 class="text-md font-bold text-amber-400 mb-3 border-b border-slate-700 pb-2">✝️ Cruz Numerológica (Día)</h3>
+                    <div class="relative w-32 h-32 mx-auto mt-6">
+                        <div class="absolute top-0 left-1/2 -translate-x-1/2 text-2xl font-black text-white" id="cruz-top">-</div><div class="absolute bottom-0 left-1/2 -translate-x-1/2 text-2xl font-black text-white" id="cruz-bot">-</div>
+                        <div class="absolute left-0 top-1/2 -translate-y-1/2 text-2xl font-black text-white" id="cruz-left">-</div><div class="absolute right-0 top-1/2 -translate-y-1/2 text-2xl font-black text-white" id="cruz-right">-</div>
+                        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 text-4xl font-black text-amber-500 bg-slate-900 w-12 h-12 flex items-center justify-center rounded-full border border-amber-500/50" id="cruz-center">-</div>
+                        <svg class="absolute inset-0 w-full h-full text-slate-600 -z-10" viewBox="0 0 100 100"><line x1="50" y1="20" x2="50" y2="80" stroke="currentColor" stroke-width="2"/><line x1="20" y1="50" x2="80" y2="50" stroke="currentColor" stroke-width="2"/></svg>
+                    </div>
+                </div>
+
+                <!-- Jaladores -->
+                <div class="bg-slate-800 p-5 rounded-2xl border border-pink-900/50 shadow-xl">
+                    <h3 class="text-md font-bold text-pink-400 mb-3 border-b border-slate-700 pb-2">🧲 Números Jaladores & Suma Prog.</h3>
+                    <div class="space-y-4">
+                        <div><p class="text-xs text-slate-400">Jaladores Estadísticos (Top 3 Histórico):</p><div id="an-jaladores-stat" class="flex gap-2 mt-1"></div></div>
+                        <div><p class="text-xs text-slate-400">Jaladores Tradicionales (+25, +50, +75):</p><div id="an-jaladores-trad" class="flex gap-2 mt-1"></div></div>
+                        <div class="pt-3 border-t border-slate-700">
+                            <p class="text-xs text-slate-400">Suma Progresiva Histórica:</p>
+                            <ul class="text-sm font-mono mt-1 space-y-1 text-slate-300">
+                                <li>Últimos 3 sorteos = <span id="sp-3" class="font-bold text-white">--</span></li><li>Últimos 5 sorteos = <span id="sp-5" class="font-bold text-white">--</span></li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Cuartiles -->
+                <div class="bg-slate-800 p-5 rounded-2xl border border-cyan-900/50 shadow-xl">
+                    <h3 class="text-md font-bold text-cyan-400 mb-3 border-b border-slate-700 pb-2">⏱️ Intervalos de Este Número</h3>
+                    <ul class="space-y-3 font-mono text-xs">
+                        <li class="flex justify-between items-center">Q1 (Rápido): <div class="text-right"><span id="an-gap-q1" class="text-lg font-bold text-white">--</span><br><span id="an-dia-q1" class="text-cyan-600">-- días</span></div></li>
+                        <li class="flex justify-between items-center">Mediana: <div class="text-right"><span id="an-gap-q2" class="text-lg font-bold text-blue-300">--</span><br><span id="an-dia-q2" class="text-cyan-600">-- días</span></div></li>
+                        <li class="flex justify-between items-center">Q3 (Tardado): <div class="text-right"><span id="an-gap-q3" class="text-lg font-bold text-red-400">--</span><br><span id="an-dia-q3" class="text-cyan-600">-- días</span></div></li>
+                        <li class="flex justify-between items-center">Máx Ausencia: <div class="text-right"><span id="an-gap-max" class="text-lg font-bold text-red-600">--</span><br><span id="an-dia-max" class="text-cyan-600">-- días</span></div></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700">
+                    <h3 class="text-md font-bold text-orange-400 mb-3 border-b border-slate-700 pb-2">🧩 Estructura & Repetición</h3>
+                    <div class="grid grid-cols-2 text-sm gap-2">
+                        <ul class="space-y-1 font-mono text-slate-300">
+                            <li>Decena: <span id="an-desc-d" class="font-bold text-white">--</span></li><li>Unidad: <span id="an-desc-u" class="font-bold text-white">--</span></li>
+                            <li>Suma: <span id="an-desc-suma" class="font-bold text-white">--</span></li><li>Revés: <span id="an-desc-reves" class="font-bold text-white">--</span></li>
+                        </ul>
+                        <ul class="space-y-1 font-mono text-right text-slate-300">
+                            <li>Tipo: <span id="an-patron-par" class="font-bold text-yellow-300">--</span></li><li>Rango: <span id="an-patron-alto" class="font-bold text-yellow-300">--</span></li>
+                            <li>Eco Inmediato: <span id="an-rep-next" class="font-bold">--</span></li><li>Eco Día: <span id="an-rep-day" class="font-bold">--</span></li><li>Eco Semana: <span id="an-rep-week" class="font-bold">--</span></li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="bg-slate-800 p-5 rounded-2xl border border-emerald-900/50 shadow-xl lg:col-span-2">
+                    <h3 class="text-md font-bold text-emerald-400 mb-3 border-b border-slate-700 pb-2">💰 Inteligencia Financiera (Premio 70 a 1)</h3>
+                    <div class="flex flex-col md:flex-row gap-6 items-center">
+                        <div class="flex-1 space-y-3 w-full">
+                            <div><label class="text-xs text-slate-400">Si quiero retener ganancia del:</label>
+                                <div class="flex items-center gap-2 mt-1"><input type="range" id="risk-slider" min="10" max="90" value="60" class="w-full accent-emerald-500" oninput="updateRisk()"><span id="risk-val" class="font-black text-emerald-300 w-12 text-right">60%</span></div>
+                            </div>
+                            <div class="bg-slate-900 p-3 rounded text-sm text-slate-300 border border-slate-700">📈 Para mantener <span id="risk-margin" class="font-bold text-white">42 Q</span> libres (de los 70 Q), compra máximo:</div>
+                        </div>
+                        <div class="bg-emerald-900/30 border-4 border-emerald-500 p-4 rounded-xl text-center w-full md:w-auto shrink-0">
+                            <p class="text-xs text-emerald-300 font-bold uppercase mb-1">Presupuesto Máx</p><p class="text-4xl font-black text-white"><span id="risk-max-nums">28</span> <span class="text-lg">núms</span></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Markov Top 5 -->
+            <div class="bg-slate-800 p-5 rounded-2xl border border-blue-900/50 shadow-xl">
+                <h3 class="text-md font-bold text-blue-400 mb-3 border-b border-slate-700 pb-2">🧠 Markov & Poisson Probabilidades</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="space-y-4">
+                        <div><p class="text-xs text-slate-400 mb-1">MÁS ANTECEDEN (Top 5 veces que salieron antes):</p><div id="an-markov-antes" class="flex flex-wrap gap-2">--</div></div>
+                        <div><p class="text-xs text-slate-400 mb-1">MÁS SIGUEN (Top 5 veces que salieron después):</p><div id="an-markov-despues" class="flex flex-wrap gap-2">--</div></div>
+                    </div>
+                    <div class="bg-slate-900 p-4 rounded-xl border border-slate-700 flex flex-col justify-center">
+                        <ul class="font-mono text-blue-200 space-y-2">
+                            <li class="flex justify-between">Probabilidad 1 vez: <span id="an-poi-1" class="font-bold text-white">--</span></li>
+                            <li class="flex justify-between">Probabilidad 2 veces: <span id="an-poi-2" class="font-bold text-white">--</span></li>
+                            <li class="flex justify-between">Probabilidad 3+ veces: <span id="an-poi-3" class="font-bold text-white">--</span></li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ============================================== -->
+            <!-- EMBUDO 1: HOY -->
+            <!-- ============================================== -->
             <div class="bg-gradient-to-br from-slate-800 to-indigo-950 p-6 rounded-2xl border border-indigo-500/50 shadow-[0_0_40px_rgba(79,70,229,0.2)]">
                 <div class="flex items-center justify-between mb-4 border-b border-indigo-500/30 pb-3">
-                    <h3 class="text-xl font-black text-indigo-300 flex items-center gap-2">🎯 Embudo a Mediano Plazo (Evalúa Próx. 21 Sorteos)</h3>
-                    <span class="bg-indigo-600 text-white text-xs px-2 py-1 rounded font-bold">Top 21</span>
+                    <h3 class="text-xl font-black text-indigo-300 flex items-center gap-2">🎯 Embudo Predictivo (Sorteo Actual)</h3>
+                    <span id="lbl-current-seed" class="bg-indigo-600 text-white text-xs px-2 py-1 rounded font-bold">Semilla: --</span>
                 </div>
-                <div id="embudo-stats" class="mb-6 p-4 bg-indigo-900/40 rounded-xl border border-indigo-400/30 flex justify-between items-center hidden">
-                    <div>
-                        <p class="text-xs text-indigo-300 uppercase font-bold tracking-wider mb-1">Aciertos vs Realidad (Próx 21)</p>
-                        <p id="embudo-hits" class="text-3xl font-black text-green-400">0<span class="text-lg text-indigo-400">/21</span></p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-xs text-indigo-300 uppercase font-bold tracking-wider mb-1">Nivel de Confianza</p>
-                        <p id="embudo-rate" class="text-3xl font-black text-yellow-400">0%</p>
-                    </div>
-                </div>
-                <div id="embudo-container" class="grid grid-cols-3 md:grid-cols-7 gap-3"></div>
-            </div>
-
-            <div class="bg-gradient-to-br from-slate-900 to-teal-950 p-6 rounded-2xl border border-teal-500/50 shadow-[0_0_40px_rgba(20,184,166,0.2)]">
-                <div class="flex items-center justify-between mb-4 border-b border-teal-500/30 pb-3">
-                    <h3 class="text-xl font-black text-teal-300 flex items-center gap-2">⚡ Tiro Único (Backtesting del Sorteo Inmediato)</h3>
-                    <span class="bg-teal-600 text-white text-xs px-2 py-1 rounded font-bold">1 Sorteo</span>
-                </div>
-                <div id="embudo-stats-1" class="mb-6 p-4 bg-teal-900/40 rounded-xl border border-teal-400/30 flex justify-between items-center hidden">
-                    <div>
-                        <p class="text-xs text-teal-300 uppercase font-bold tracking-wider mb-1">Acierto Exacto</p>
-                        <p id="embudo-hits-1" class="text-3xl font-black text-green-400">0<span class="text-lg text-teal-400">/1</span></p>
-                    </div>
-                    <div class="text-right">
-                        <p class="text-xs text-teal-300 uppercase font-bold tracking-wider mb-1">Precisión Tiro Único</p>
-                        <p id="embudo-rate-1" class="text-3xl font-black text-yellow-400">0%</p>
-                    </div>
+                <p class="text-sm text-indigo-200 mb-4">Etiquetas: <span class="bg-slate-800 px-2 py-1 rounded mx-1">🔥 Caliente</span> <span class="bg-slate-800 px-2 py-1 rounded mx-1">🧲 Jalador</span> <span class="bg-slate-800 px-2 py-1 rounded mx-1">📐 Geométrico</span> <span class="bg-slate-800 px-2 py-1 rounded mx-1">✝️ Cruz</span> <span class="bg-fuchsia-900/60 px-2 py-1 rounded mx-1">🧊 Ausencia >100</span></p>
+                <div id="embudo-stats-1" class="mb-6 p-4 bg-indigo-900/40 rounded-xl border border-indigo-400/30 flex justify-between items-center hidden">
+                    <div><p class="text-xs text-indigo-300 uppercase font-bold mb-1">Aciertos (Próx 21)</p><p id="embudo-hits-1" class="text-3xl font-black text-green-400">0<span class="text-lg text-indigo-400">/21</span></p></div>
+                    <div class="text-right"><p class="text-xs text-indigo-300 uppercase font-bold mb-1">Confianza</p><p id="embudo-rate-1" class="text-3xl font-black text-yellow-400">0%</p></div>
                 </div>
                 <div id="embudo-container-1" class="grid grid-cols-3 md:grid-cols-7 gap-3"></div>
             </div>
 
+            <!-- ============================================== -->
+            <!-- EMBUDO 2: MAÑANA (Siguiente Sorteo Real) -->
+            <!-- ============================================== -->
+            <div class="bg-gradient-to-br from-slate-900 to-fuchsia-950 p-6 rounded-2xl border border-fuchsia-500/50 shadow-[0_0_40px_rgba(217,70,239,0.2)]">
+                <div class="flex items-center justify-between mb-4 border-b border-fuchsia-500/30 pb-3">
+                    <h3 class="text-xl font-black text-fuchsia-300 flex items-center gap-2">🚀 Embudo Predictivo (SIGUIENTE Sorteo)</h3>
+                    <span id="lbl-next-seed" class="bg-fuchsia-600 text-white text-xs px-2 py-1 rounded font-bold">Semilla: --</span>
+                </div>
+                <p class="text-sm text-fuchsia-200 mb-4">Calculamos **21 números TOTALMENTE NUEVOS** avanzando 1 paso en el tiempo (usando el sorteo <span id="lbl-next-draw" class="font-bold text-white bg-fuchsia-900 px-1 rounded">--</span>) para probar si la estrategia es constante.</p>
+                <div id="embudo-stats-2" class="mb-6 p-4 bg-fuchsia-900/40 rounded-xl border border-fuchsia-400/30 flex justify-between items-center hidden">
+                    <div><p class="text-xs text-fuchsia-300 uppercase font-bold mb-1">Aciertos (Próx 21)</p><p id="embudo-hits-2" class="text-3xl font-black text-green-400">0<span class="text-lg text-fuchsia-400">/21</span></p></div>
+                    <div class="text-right"><p class="text-xs text-fuchsia-300 uppercase font-bold mb-1">Confianza</p><p id="embudo-rate-2" class="text-3xl font-black text-yellow-400">0%</p></div>
+                </div>
+                <div id="embudo-container-2" class="grid grid-cols-3 md:grid-cols-7 gap-3"></div>
+            </div>
+
+            <!-- MACRO MAPAS DE CALOR -->
             <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-xl mt-6">
                 <h3 class="text-lg font-bold text-orange-400 mb-2 border-b border-slate-700 pb-2">🔍 Últimos 100 Sorteos Consecutivos</h3>
-                <p class="text-xs text-slate-400 mb-4">Los números resaltados en <span class="bg-orange-900/60 text-orange-300 border border-orange-500/50 px-2 py-0.5 rounded font-bold">Naranja</span> se repitieron en este lapso.</p>
-                <div id="grid-100-draws" class="grid-timeline mb-4"></div>
-                <div class="bg-slate-900 p-3 rounded border border-slate-700">
-                    <p class="text-xs text-slate-400 mb-2">Números TOTALMENTE AUSENTES en estos 100 sorteos:</p>
-                    <div id="ausentes-100-draws" class="flex flex-wrap gap-1 font-mono text-sm text-slate-400"></div>
+                <div id="grid-100-draws" class="grid-timeline mb-4 mt-4"></div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-900 p-3 rounded border border-slate-700">
+                        <p class="text-xs text-slate-400 mb-2">Números TOTALMENTE AUSENTES (Candidatos 🧊):</p>
+                        <div id="ausentes-100-draws" class="flex flex-wrap gap-2 font-mono text-sm"></div>
+                    </div>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-700">
+                        <p class="text-xs text-slate-400 mb-2">Números SIN REPETIR (Frecuencia = 1):</p>
+                        <div id="norepetidos-100-draws" class="flex flex-wrap gap-2 font-mono text-sm"></div>
+                    </div>
                 </div>
             </div>
 
             <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-xl mt-6">
                 <h3 class="text-lg font-bold text-pink-400 mb-2 border-b border-slate-700 pb-2">📅 Últimos 100 Días</h3>
-                <p class="text-xs text-slate-400 mb-4">Repeticiones marcadas independientemente por horario: <span class="bg-blue-900/60 text-blue-300 border border-blue-500/50 px-2 py-0.5 rounded font-bold">11 AM</span>, <span class="bg-emerald-900/60 text-emerald-300 border border-emerald-500/50 px-2 py-0.5 rounded font-bold">3 PM</span> y <span class="bg-purple-900/60 text-purple-300 border border-purple-500/50 px-2 py-0.5 rounded font-bold">9 PM</span>.</p>
-                <div id="grid-100-days" class="grid-timeline mb-4"></div>
-                <div class="bg-slate-900 p-3 rounded border border-slate-700">
-                    <p class="text-xs text-slate-400 mb-2">Números TOTALMENTE AUSENTES en estos 100 días:</p>
-                    <div id="ausentes-100-days" class="flex flex-wrap gap-1 font-mono text-sm text-slate-400"></div>
-                </div>
-            </div>
-
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-                <div class="bg-slate-800 p-5 rounded-2xl border border-slate-700 shadow-xl">
-                    <h3 class="text-md font-bold text-blue-400 mb-3 border-b border-slate-700 pb-2">🧠 Markov & Poisson Probabilidades</h3>
-                    <div class="space-y-3 mb-4">
-                        <div>
-                            <p class="text-xs text-slate-400 mb-1">MÁS ANTECEDEN (Top 5):</p>
-                            <div id="an-markov-antes" class="flex flex-wrap gap-2"></div>
-                        </div>
-                        <div>
-                            <p class="text-xs text-slate-400 mb-1">MÁS SIGUEN (Top 5):</p>
-                            <div id="an-markov-despues" class="flex flex-wrap gap-2"></div>
-                        </div>
+                <div id="grid-100-days" class="grid-timeline mb-4 mt-4"></div>
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-slate-900 p-3 rounded border border-slate-700">
+                        <p class="text-xs text-slate-400 mb-2">Números TOTALMENTE AUSENTES (Candidatos 🧊):</p>
+                        <div id="ausentes-100-days" class="flex flex-wrap gap-2 font-mono text-sm"></div>
                     </div>
-                    <div class="bg-slate-900 p-3 rounded-xl border border-slate-700">
-                        <ul class="font-mono text-blue-200 space-y-1 text-sm">
-                            <li class="flex justify-between">Poisson 1 vez: <span id="an-poi-1" class="font-bold text-white">--</span></li>
-                            <li class="flex justify-between">Poisson 2 veces: <span id="an-poi-2" class="font-bold text-white">--</span></li>
-                            <li class="flex justify-between">Poisson 3+ veces: <span id="an-poi-3" class="font-bold text-white">--</span></li>
-                        </ul>
-                    </div>
-                </div>
-
-                <div class="space-y-6">
-                    <div class="bg-slate-800 p-5 rounded-2xl border border-emerald-900/50 shadow-xl">
-                        <h3 class="text-md font-bold text-emerald-400 mb-3 border-b border-slate-700 pb-2">💰 Inteligencia Financiera (Premio 70 a 1)</h3>
-                        <div class="flex items-center gap-4">
-                            <div class="flex-1">
-                                <label class="text-xs text-slate-400">Retener ganancia de:</label>
-                                <div class="flex items-center gap-2 mt-1">
-                                    <input type="range" id="risk-slider" min="10" max="90" value="60" class="w-full accent-emerald-500" oninput="updateRisk()">
-                                    <span id="risk-val" class="font-black text-emerald-300 w-12 text-right">60%</span>
-                                </div>
-                                <p class="text-xs text-slate-300 mt-2">Libres: <span id="risk-margin" class="font-bold text-white">42 Q</span></p>
-                            </div>
-                            <div class="bg-emerald-900/30 border-4 border-emerald-500 p-3 rounded-xl text-center shrink-0">
-                                <p class="text-[0.6rem] text-emerald-300 font-bold uppercase mb-1">Max Gastar</p>
-                                <p class="text-3xl font-black text-white"><span id="risk-max-nums">28</span><span class="text-xs">n</span></p>
-                            </div>
-                        </div>
-                    </div>
-
-                    <div class="bg-slate-800 p-5 rounded-2xl border border-cyan-900/50 shadow-xl">
-                        <h3 class="text-md font-bold text-cyan-400 mb-3 border-b border-slate-700 pb-2">⏱️ Intervalos de Este Número</h3>
-                        <ul class="space-y-1 font-mono text-xs">
-                            <li class="flex justify-between">Q1 (Rápido): <span><span id="an-gap-q1" class="font-bold text-white">--</span> <span id="an-dia-q1" class="text-cyan-600"></span></span></li>
-                            <li class="flex justify-between">Mediana: <span><span id="an-gap-q2" class="font-bold text-blue-300">--</span> <span id="an-dia-q2" class="text-cyan-600"></span></span></li>
-                            <li class="flex justify-between">Máx Ausencia: <span><span id="an-gap-max" class="font-bold text-red-600">--</span> <span id="an-dia-max" class="text-cyan-600"></span></span></li>
-                        </ul>
+                    <div class="bg-slate-900 p-3 rounded border border-slate-700">
+                        <p class="text-xs text-slate-400 mb-2">Números SIN REPETIR (Frecuencia = 1):</p>
+                        <div id="norepetidos-100-days" class="flex flex-wrap gap-2 font-mono text-sm"></div>
                     </div>
                 </div>
             </div>
